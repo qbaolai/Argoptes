@@ -34,3 +34,7 @@ Chụp thẳng mặt cần đo. Nhớ kê thước ngang với mặt đó. Ví d
 Chạy `python workflow/argoptes/scripts/check.py doctor` trong thư mục chứa file exe. Nếu báo đã có cấu hình, kiểm tra đường dẫn cũ trước khi sửa. Với AI khác có hỗ trợ MCP stdio, dùng đường dẫn đầy đủ tới file exe và đối số `--mcp`. Cho AI đọc [skill](../workflow/argoptes/SKILL.md). Nếu AI chỉ chat trên web và không truy cập được máy, bạn có thể [chạy bằng PowerShell](GUIDE.md#first-run) rồi gửi ảnh kết quả đã kiểm tra thông tin riêng tư.
 
 [Đối chiếu với thước cặp](G01.md) · [Hướng dẫn chi tiết](GUIDE.md)
+
+## Giấy phép
+
+Mình phát hành Argoptes theo [GNU GPL phiên bản 3](../LICENSE) (GPL-3.0-only). Bạn có thể tải [mã nguồn đi kèm bản Windows](https://github.com/qbaolai/Argoptes/releases/download/v1.0.0-rc.4/Argoptes-1.0.0-rc.4-source.zip) và [tự build](RELEASE.md).

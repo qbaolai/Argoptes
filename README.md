@@ -51,6 +51,12 @@ Previous Reality2CAD installations remain separate. Reuse original media or copy
 A single image cannot establish hidden geometry. Report scale, lens assumptions and independent checks with every dimension. Use physical measurements before fabrication.
 
 
+## License
+
+Copyright © 2026 qbaolai. Argoptes is licensed under the [GNU General Public License version 3 only](LICENSE) (`GPL-3.0-only`). Argoptes comes without warranty. Third-party components retain their own licenses. See the notices folder in the Windows package.
+
+[Source for this Windows build](https://github.com/qbaolai/Argoptes/releases/download/v1.0.0-rc.4/Argoptes-1.0.0-rc.4-source.zip) · [Build instructions](docs/RELEASE.md)
+
 ## Donate for me
 
 If this helped you with a project, I'd love to see what you made. [Share a picture or tell me what went wrong](https://github.com/qbaolai/Argoptes/issues). Please crop out anything private.

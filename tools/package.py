@@ -7,6 +7,7 @@ base = Path(__file__).resolve().parents[1]
 app = base / "dist/Argoptes"
 assert (app / "Argoptes.exe").is_file()
 for name in [
+    "LICENSE",
     "docs/VI.md",
     "docs/plate.png",
     "docs/edge.png",
