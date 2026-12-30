@@ -112,3 +112,17 @@ Run from the checkout in PowerShell with a local video under the media root.
 Source MCP engineering_eyes action video accepts path, limit (1..40), hz (0..30 exclusive of zero), optional normalized roi [left,top,right,bottom] for ranking only. Use eyes_image with sheet. Read result.views in evidence.json for zero-based decoded frame IDs, approximate seconds, PNG paths and DICT_4X4_50 corners in decoded pixels. Send selected paths to inspect or probe. Cached runs validate output hashes. Set ARGOPTES_MEDIA before launching the client. The default is Videos under your home directory. Reports go into its Argoptes subfolder.
 
 One sharp candidate per equal frame-count interval, then near-duplicate rejection. Requires FFmpeg-readable video with frame count and FPS. Check incomplete, motion blur, variable frame rate and hand occlusion. No object tracking yet. A stationary tag tracks the scene when the object moves. A moved ruler provides only local evidence. Do not transfer scale, calibration or poses without verification. Use separate rigid groups and independent checks before CAD.
+
+## Measure
+
+Run `Argoptes.exe measure pair.json` or call `engineering_eyes` with action `measure` and the same options. Replace the illustrative coordinates and path with your own. Use one front-facing image per run, with the reference and measured edge on the same plane.
+
+```json
+{"views":[{"path":"D:/samples/part.jpg"}],
+ "reference":{"a":[20,40],"b":[420,40],"mm":100},
+ "segments":[{"id":"Width","a":[55,80],"b":[175,80],"cad_mm":30}]}
+```
+
+Coordinates start at the top left of the decoded image, x right and y down. Supply 1–24 named pairs. Use short unique IDs starting with a letter (ASCII letters, digits, underscore and hyphen). The optional CAD value gives a signed difference. Gold marks the reference, cyan the measured pair. Distance in mm equals pixel distance times reference mm divided by reference pixels. No perspective correction or independent uncertainty estimate is applied.
+
+Open map1.png through mapN.png beside evidence.json or request layer map1 through mapN with eyes_image. The sheet previews the first pair. points.csv contains source coordinates and results. Add the measure report to the delivery plan alongside survey, inspect and audit. The checker verifies saved hashes and returns review for single-scale estimates. Keep the original image and review every point before accepting a dimension.

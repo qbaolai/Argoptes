@@ -155,6 +155,15 @@ def evidence(paths):
                             "Regression view %s revision %s %s"
                             % (view["id"], rev["revision"], rev["regressed"])
                         )
+        elif a == "measure":
+            expected = {"survey.jpg", "points.csv"} | {
+                f"map{i+1}.png" for i in range(len(o["segments"]))
+            }
+            if set(r["output_sha256"]) != expected:
+                raise ValueError("Incomplete measurement evidence")
+            for name in expected:
+                verify(path.parent / name, r["output_sha256"][name])
+            flags.append(r["warning"])
         elif a == "inspect":
             for k, g in r["coverage"].items():
                 if g["max_ray_angle_deg"] < 12:

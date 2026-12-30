@@ -10,6 +10,7 @@ def register(m):
     @m.tool()
     def engineering_eyes(action: str, options: dict) -> dict:
         """Mechanical observations only. Read eyes_image(report,layer='map1' or 'sheet').
+        measure: views:[{path}], reference:{a:[x,y],b:[x,y],mm:number}, segments:[{id,a:[x,y],b:[x,y],cad_mm?:number}]. One near-frontal plane, decoded pixels. Read map1 through mapN and points.csv.
         inspect: views [{path,angle?:[az,el],regions:[{id,roi:[[x,y],[x2,y2]],visible?,mode?:raw|clahe|edge|red|green|blue}]}],targets?:[ids]. Reuse id per physical feature; sheet indexes native mapN.
         audit: versions [baseline binary STL,revision,...] same frame. views [{path,outline,canvas?:[w,h],holes?:[polygons],ignore?:[polygons],angle:[az,el] or pose:[az,el,roll,cx,cy,pxPerUnit,inverseDistance] relative to baseline bbox center,holdout?:bool,part?,features?:[{id,uv,xyz:[xyz per version]}]}]. Holdouts need independent pose. Inspect history and regressions. Map numbers view-major then revision.
         video: {path,limit?:12,hz?:4,roi?:[left,top,right,bottom]} normalized ROI for ranking. Read sheet via eyes_image and result.views in report. Never transfer scale across frames.

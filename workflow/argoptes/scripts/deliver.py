@@ -180,6 +180,12 @@ def gather():
         required = []
         if act == "survey":
             required = ["survey.jpg"]
+        if act == "measure":
+            required = list(r["output_sha256"])
+            dest = base / "Measurements" / folder.name
+            dest.mkdir(parents=True, exist_ok=True)
+            for name in required:
+                copy(folder / name, dest / name)
         if act == "inspect":
             required = ["survey.jpg"] + ["map%d.png" % t["tile"] for t in r["tiles"]]
         if act == "audit":

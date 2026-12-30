@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory(prefix="Argoptes QA ") as tmp, contextlib.chdir
         assert p.returncode == 0, p.stderr
         return json.loads(p.stdout)
 
-    assert set(cli("--schema")["actions"]) == set("survey candidates target plane spatial video axis meridian solid probe network audit inspect gauge cloud dense".split())
+    assert set(cli("--schema")["actions"]) == set("survey candidates target plane spatial video axis meridian solid probe network audit inspect measure gauge cloud dense".split())
     sample = str(root / "assets/argoptes.png")
     o = {"views": [{"path": sample}]}
     reports = []
@@ -31,6 +31,12 @@ with tempfile.TemporaryDirectory(prefix="Argoptes QA ") as tmp, contextlib.chdir
         assert p.exists() and (p.parent / "survey.jpg").is_file()
         reports.append(str(p))
     assert (p.parent / "map1.png").is_file()
+    measured = cli("measure", "-", o=dict(**o,
+        reference=dict(a=[1,1],b=[11,1],mm=5),
+        segments=[dict(id="QA",a=[2,2],b=[2,12])]))
+    assert measured["rows"][0]["estimate_mm"] == 5
+    assert Path(measured["maps"][0]).is_file() and Path(measured["csv"]).is_file()
+    reports.append(measured["report"])
     qa = subprocess.run(
         [sys.executable, check, "evidence", *reports], capture_output=True
     )

@@ -1,12 +1,24 @@
 # Mình dùng Argoptes với AI như thế nào?
 
+## Tự kiểm tra phép đo
+
+Màn hình hiện **24,03 mm**. Bốn ô 24 mm trên giấy trải dài 427 pixel. Khoảng mở 106 pixel tương ứng **23,83 mm**, thấp hơn số hiển thị khoảng 0,20 mm. Mỏ thước cao hơn mặt giấy. Góc chụp và cách chọn điểm cũng ảnh hưởng kết quả.
+
+![Mốc vàng và khoảng mở màu xanh](https://github.com/qbaolai/Argoptes/releases/download/v1.0.0-rc.5/gap-measure.png)
+
+Dùng hai vạch 70 và 200 mm trên thân làm chuẩn, đường kính con lăn ước tính **11,14 mm**. Chưa đo đối chứng con lăn bằng dụng cụ khác.
+
+![Đường kính con lăn](https://github.com/qbaolai/Argoptes/releases/download/v1.0.0-rc.5/wheel-measure.png)
+
+[Xem cách xuất ảnh và CSV](GUIDE.md#measure).
+
 Bạn thử với hình này trước nhé. Mình để sẵn trong thư mục `docs` để bạn khỏi phải đi kiếm thước rồi chụp hình ngay từ đầu.
 
 ![Tấm mẫu có ba lỗ](plate.png)
 
 ## Cài trên Windows 64-bit
 
-1. Vào [Releases](https://github.com/qbaolai/Argoptes/releases/tag/v1.0.0-rc.4), tải file có đuôi **win-x64.zip**. Giải nén cả thư mục vào chỗ bạn định dùng lâu dài. Mở `Argoptes.exe` là dùng được Studio.
+1. Vào [Releases](https://github.com/qbaolai/Argoptes/releases/tag/v1.0.0-rc.5), tải file có đuôi **win-x64.zip**. Giải nén cả thư mục vào chỗ bạn định dùng lâu dài. Mở `Argoptes.exe` là dùng được Studio.
 2. Nếu dùng Codex, cài Python 3.11 trở lên. Mở thư mục chứa file exe, gõ `powershell` trên thanh địa chỉ rồi nhấn Enter.
 3. Chạy dòng đầu để xem chương trình sẽ thêm gì. Nếu đúng thư mục của bạn thì chạy dòng thứ hai.
 
@@ -37,7 +49,7 @@ Chạy `python workflow/argoptes/scripts/check.py doctor` trong thư mục chứ
 
 ## Giấy phép
 
-Mình phát hành Argoptes theo [GNU GPL phiên bản 3](../LICENSE) (GPL-3.0-only). Bạn có thể tải [mã nguồn đi kèm bản Windows](https://github.com/qbaolai/Argoptes/releases/download/v1.0.0-rc.4/Argoptes-1.0.0-rc.4-source.zip) và [tự build](RELEASE.md).
+Mình phát hành Argoptes theo [GNU GPL phiên bản 3](../LICENSE) (GPL-3.0-only). Bạn có thể tải [mã nguồn đi kèm bản Windows](https://github.com/qbaolai/Argoptes/releases/download/v1.0.0-rc.5/Argoptes-1.0.0-rc.5-source.zip) và [tự build](RELEASE.md).
 
 ## Donate for me
 

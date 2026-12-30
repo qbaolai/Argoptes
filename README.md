@@ -2,13 +2,25 @@
 
 # Argoptes
 
-**Mechanical vision for AI agents** · Windows x64 · Public preview 1.0.0-rc.4
+**Mechanical vision for AI agents** · Windows x64 · Public preview 1.0.0-rc.5
 
-[Download for Windows](https://github.com/qbaolai/Argoptes/releases/tag/v1.0.0-rc.4) · [Tiếng Việt](docs/VI.md) · [Guide](docs/GUIDE.md) · [For AI agents](AGENTS.md) · [Accuracy](docs/G01.md)
+[Download for Windows](https://github.com/qbaolai/Argoptes/releases/tag/v1.0.0-rc.5) · [Tiếng Việt](docs/VI.md) · [Guide](docs/GUIDE.md) · [For AI agents](AGENTS.md) · [Accuracy](docs/G01.md)
 
 I wanted to take a few photos of a part on my desk, give them to an AI and ask it to draw the part for me. Then came the fun part. How do I know where the AI got that 30 mm from?
 
 That's why I made Argoptes. It gives your agent a way to look closer, measure what it can and show you the pictures and numbers behind its answer. You can open the same evidence yourself. CAD is a separate step.
+
+## Check a measurement yourself
+
+The display reads **24.03 mm**. Four nominal 24 mm squares span 427 pixels. The 106-pixel jaw gap gives **23.83 mm**, about 0.20 mm below the display. The jaws sit above the paper. Perspective and endpoint choice affect this estimate.
+
+![Caliper display, board reference in gold and measured jaw gap in cyan](https://github.com/qbaolai/Argoptes/releases/download/v1.0.0-rc.5/gap-measure.png)
+
+For the roller, the 70 and 200 mm marks provide a 130 mm reference. The estimated diameter is **11.14 mm**. Its actual diameter has not been measured independently.
+
+![Roller and scale endpoints](https://github.com/qbaolai/Argoptes/releases/download/v1.0.0-rc.5/wheel-measure.png)
+
+[Export your own measurements](docs/GUIDE.md#measure) with the CLI or MCP. Each pair gets a full image and a CSV row.
 
 ## Try this with your AI
 
@@ -55,7 +67,7 @@ A single image cannot establish hidden geometry. Report scale, lens assumptions 
 
 Copyright © 2026 qbaolai. Argoptes is licensed under the [GNU General Public License version 3 only](LICENSE) (`GPL-3.0-only`). Argoptes comes without warranty. Third-party components retain their own licenses. See the notices folder in the Windows package.
 
-[Source for this Windows build](https://github.com/qbaolai/Argoptes/releases/download/v1.0.0-rc.4/Argoptes-1.0.0-rc.4-source.zip) · [Build instructions](docs/RELEASE.md)
+[Source for this Windows build](https://github.com/qbaolai/Argoptes/releases/download/v1.0.0-rc.5/Argoptes-1.0.0-rc.5-source.zip) · [Build instructions](docs/RELEASE.md)
 
 ## Donate for me
 

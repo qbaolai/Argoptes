@@ -663,7 +663,10 @@ def dense(o, out):
     )
 
 
+from measure import measure
+
 ACTIONS = {
+    "measure": measure,
     "video": video_extract,
     "axis": measure_axis,
     "probe": probe,

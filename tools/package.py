@@ -57,7 +57,7 @@ shutil.copyfile(Path(sys.base_prefix) / "LICENSE.txt", notes / "Python.txt")
 )
 out = base / "release"
 out.mkdir(exist_ok=True)
-archive = out / "Argoptes-1.0.0-rc.4-win-x64.zip"
+archive = out / "Argoptes-1.0.0-rc.5-win-x64.zip"
 with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=5) as z:
     for f in sorted(app.rglob("*")):
         if not f.is_file():
