@@ -38,3 +38,9 @@ Chạy `python workflow/argoptes/scripts/check.py doctor` trong thư mục chứ
 ## Giấy phép
 
 Mình phát hành Argoptes theo [GNU GPL phiên bản 3](../LICENSE) (GPL-3.0-only). Bạn có thể tải [mã nguồn đi kèm bản Windows](https://github.com/qbaolai/Argoptes/releases/download/v1.0.0-rc.4/Argoptes-1.0.0-rc.4-source.zip) và [tự build](RELEASE.md).
+
+## Donate for me
+
+Nếu Argoptes giúp bạn đỡ mất vài tiếng ngồi vẽ lại chi tiết thì bạn có thể mời mình một ly cà phê qua PayPal nhé. Cảm ơn bạn!
+
+**PayPal** · `laiquocbao222@gmail.com`

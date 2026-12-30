@@ -59,4 +59,8 @@ Copyright © 2026 qbaolai. Argoptes is licensed under the [GNU General Public Li
 
 ## Donate for me
 
-If this helped you with a project, I'd love to see what you made. [Share a picture or tell me what went wrong](https://github.com/qbaolai/Argoptes/issues). Please crop out anything private.
+If Argoptes saved you a trip to the workshop or a couple of hours drawing parts, you can buy me a coffee via **PayPal**. Thanks!
+
+**PayPal** · `laiquocbao222@gmail.com`
+
+I'd love to see what you made. [Share a picture or tell me what went wrong](https://github.com/qbaolai/Argoptes/issues). Please crop out anything private.
