@@ -1,0 +1,57 @@
+def register(m):
+    from eyes11 import run
+    from mcp.server.fastmcp.utilities.types import Image
+
+    @m.tool()
+    def eyes(action: str, options: dict) -> dict:
+        """Read-only engineering evidence. No GUI changes. Start survey with options {views:[{path,roi?:[[x,y],[x,y]],visible?:[tags]}],targets?:[tags]}. Open sheet via eyes_image. candidates {views:[{path,roi?,ignore?:[polygons in original px]}]} returns line and ellipse hypotheses, original rim samples in pixels JSON. target {} returns printable A4 SVG. For plane use target:true instead of anchors/checks with that board; print_verified:true only if both bars measured. Reuse candidates in plane with identical view/roi/ignore and selected:["E1","L2"], features_verified:true only after inspection. E fits rim, L2 endpoints named L2.1,L2.2. All coordinates original decoded pixels. plane: {views:[{path,camera?:lens JSON}],anchors:[[u,v,Xmm,Ymm],...](4+),checks:same independent rows,points:{id:[u,v]},coplanar:true only if verified,limit_mm?:0.5,lengths?:[[a,b]],angles?:[[a,vertex,c]],circles?:[[5+ distributed rim IDs]]}. spatial: {views:[{path,camera,anchors:[[u,v,Xmm,Ymm,Zmm],...](6+ noncoplanar known fiducials),checks:same independent rows,points:{id:[u,v]}}],limit_px?:2,lengths?,angles?}. Same rigid frame and physical IDs across photos, no reflections or hidden points. Inspect issues and rejected before use. Never infer material or tolerances."""
+        return run(action, options)
+
+    @m.tool()
+    def engineering_eyes(action: str, options: dict) -> dict:
+        """Mechanical observations only. Read eyes_image(report,layer='map1' or 'sheet').
+        inspect: views [{path,angle?:[az,el],regions:[{id,roi:[[x,y],[x2,y2]],visible?,mode?:raw|clahe|edge|red|green|blue}]}],targets?:[ids]. Reuse id per physical feature; sheet indexes native mapN.
+        audit: versions [baseline binary STL,revision,...] same frame. views [{path,outline,canvas?:[w,h],holes?:[polygons],ignore?:[polygons],angle:[az,el] or pose:[az,el,roll,cx,cy,pxPerUnit,inverseDistance] relative to baseline bbox center,holdout?:bool,part?,features?:[{id,uv,xyz:[xyz per version]}]}]. Holdouts need independent pose. Inspect history and regressions. Map numbers view-major then revision.
+        video: {path,limit?:12,hz?:4,roi?:[left,top,right,bottom]} normalized ROI for ranking. Read sheet via eyes_image and result.views in report. Never transfer scale across frames.
+        probe: views with path and corners:[[x,y],...] for subpixel refinement, orthogonal:[family1,family2,...] for focal estimation (each family 2+ parallel segments [[x,y],[x,y]]), or marker:{id,side_mm,coplanar:true,points:[[x,y],...]} for ArUco 4x4_50.
+        network: anchors:{feature:[mm,sd_mm]},readings:[{region,feature,px,sd_px}],sums?:{name:{feature:coefficient}}. Share feature IDs across rectified regions. candidate_views?:{pose:{sd_mm:{feature:sd},scale_fraction:0.01}}. Inspect ranked_views and residuals.
+        solid: {kind:box|tri_prism|tri_pyramid|pyramid|frustum,width_mm?:AB,sigma_px?:1,initial_ratios?:{},fixed_ratios?:{},centered_apex?:bool,views:[{path,points:{A:[u,v],...},corners?:{B:[edge1,edge2]},checks?:{...},f_px?,principal?:[cx,cy]}]}. Each edge has 2+ sampled pixels. Base ABCD (triangle ABC), AB along X, C toward +Y, right-handed +Z to EFGH (tri EFG) or apex P. 4+ noncoplanar vertices per pose. Use 2+ poses with shared physical IDs. Undistorted pixels. Omit width for ratios. Read mapN, uncertainty and checks.
+        axis: {views:[{id,ticks:[scalar positions],step_mm,ends:[a,b],support_mm_from_first_tick?}]}. One named feature per call.
+        meridian: upright revolved profiles, views [{id,path,group?,tip:[cx,top_y,r],body:[cx,y,r],transition_y,ticks_xy?,step_mm?,support_mm_from_first_tick?}], sigma? in native px. Group only identical parts in different poses. Review flags and compare landmarks.
+        gauge: plane_report from eyes plane,sigma_px,scale_sd_fraction?,gauges:[{id,kind,ids}]. distance/offset use 2 points, gap/angle two endpoint pairs, pitch ordered marks, arc/circle rim, pcd bolt centers. Conditional spread only.
+        cloud: spatial_report and optional ids OR xyz or ASCII ply, units:mm only if verified, box?:[min,max],kind:plane|sphere|cylinder|section (section needs origin,normal,half_width). Segment first.
+        dense: opt-in textured horizontal calibrated stereo only. views:[{path,camera,roi?},{path,camera}],R,T_mm left to right,z_mm:[near,far],disparities?:128. Not for glass. Never edit CAD."""
+        return run(action, options)
+
+    @m.tool()
+    def eyes_image(report: str, layer: str = "sheet") -> Image:
+        """View survey sheet or plane overlay/clean from an eyes report."""
+        from eyes10 import ROOT, Path
+
+        from video_frames import ROOT as video_root
+        p = Path(report).resolve()
+        if p.parent.parent == video_root.resolve() and layer == "sheet" and p.name == "evidence.json" and p.is_file():
+            sheet = p.parent / "survey.jpg"
+            if sheet.resolve().parent == p.parent:
+                return Image(path=str(sheet))
+        if (
+            p.parent.parent != ROOT.resolve()
+            or p.name != "evidence.json"
+            or not p.is_file()
+        ):
+            raise ValueError("Unknown report")
+        if layer.startswith("map") and layer[3:].isdigit():
+            f = p.parent / (layer + ".png")
+        else:
+            f = (
+                p.parent
+                / {
+                    "native": "native.png",
+                    "sheet": "survey.jpg",
+                    "overlay": "labels.png",
+                    "clean": "plane.png",
+                }[layer]
+            )
+        if f.resolve().parent != p.parent:
+            raise ValueError("Bad path")
+        return Image(data=f.read_bytes(), format=f.suffix[1:])

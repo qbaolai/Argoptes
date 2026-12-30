@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<rect width="512" height="512" rx="110" fill="#0b1016"/>
+<g transform="translate(256 256) scale(1.14) translate(-386 -709)" fill="#efbd60">
+<path fill-rule="evenodd" d="M386 546C371 621 330 643 330 699C330 752 374 800 386 872C400 800 442 752 442 699C442 643 401 621 386 546ZM386 625C359 668 338 705 386 792C434 705 413 668 386 625Z"/>
+<circle cx="386" cy="710" r="33" fill="#14beaa"/>
+<path fill="#0b1016" d="M386 679Q364 710 386 741Q408 710 386 679"/>
+<path id="cloud" d="M286 594C313 632 255 664 219 695C160 748 184 809 226 811C252 811 254 786 280 790C305 794 297 824 272 825C278 814 271 798 257 805C236 816 245 857 284 850C364 840 337 727 244 761C238 709 361 660 286 594Z"/>
+<use href="#cloud" transform="translate(772 0) scale(-1 1)"/></g></svg>

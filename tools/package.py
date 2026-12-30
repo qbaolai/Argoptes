@@ -1,0 +1,77 @@
+"""Assemble the Windows distribution from a clean PyInstaller build."""
+
+from pathlib import Path
+import sys, shutil, json, hashlib, importlib.metadata as meta, zipfile
+
+base = Path(__file__).resolve().parents[1]
+app = base / "dist/Argoptes"
+assert (app / "Argoptes.exe").is_file()
+for name in [
+    "docs/VI.md",
+    "docs/plate.png",
+    "docs/edge.png",
+    "docs/G01.md",
+    "docs/G01.csv",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "README.md",
+    "AGENTS.md",
+    "assets/argoptes.png",
+    "docs/GUIDE.md",
+    "docs/SOLIDS.md",
+    "docs/MERIDIAN.md",
+    "workflow/argoptes/SOLIDS.md",
+    "workflow/argoptes/MERIDIAN.md",
+    "docs/RELEASE.md",
+    "docs/studio.png",
+    "tools/setup_agent.py",
+    "workflow/argoptes/requirements.txt",
+    "workflow/argoptes/SKILL.md",
+    "workflow/argoptes/DELIVERY.md",
+    "workflow/argoptes/scripts/check.py",
+    "workflow/argoptes/scripts/deliver.py",
+    "workflow/argoptes/scripts/verify_zip.py",
+]:
+    (app / name).parent.mkdir(exist_ok=True, parents=True)
+    shutil.copy2(base / name, app / name)
+notes = app / "notices"
+notes.mkdir(exist_ok=True)
+inventory = {}
+for d in meta.distributions():
+    name = d.metadata["Name"]
+    inventory[name] = d.version
+    for f in d.files or []:
+        if not any(
+            f.name.lower().startswith(k) for k in ["license", "notice", "copying"]
+        ):
+            continue
+        if ".." in f.parts or f.is_absolute():
+            continue
+        dest = notes / name / f
+        dest.parent.mkdir(exist_ok=True, parents=True)
+        shutil.copyfile(d.locate_file(f), dest)
+shutil.copyfile(Path(sys.base_prefix) / "LICENSE.txt", notes / "Python.txt")
+(notes / "build-environment.json").write_text(
+    json.dumps(inventory, indent=2, sort_keys=True)
+)
+out = base / "release"
+out.mkdir(exist_ok=True)
+archive = out / "Argoptes-1.0.0-rc.4-win-x64.zip"
+with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=5) as z:
+    for f in sorted(app.rglob("*")):
+        if not f.is_file():
+            continue
+        assert not set(f.parts) & {
+            "__pycache__",
+            "Projects",
+            ".session",
+            "install.json",
+            ".env",
+        }
+        z.write(f, f.relative_to(app.parent))
+with zipfile.ZipFile(archive) as z:
+    assert z.testzip() is None
+with archive.open("rb") as stream:
+    digest = hashlib.file_digest(stream, "sha256").hexdigest()
+archive.with_suffix(".zip.sha256").write_text(digest + "  " + archive.name + "\n")
+print(archive, archive.stat().st_size, digest)

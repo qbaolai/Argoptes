@@ -1,0 +1,73 @@
+"""Run against a clean extracted Windows distribution, with Studio closed."""
+
+import contextlib, os, sys, subprocess, json, tempfile, time, socket, ctypes
+from pathlib import Path
+
+root = Path(sys.argv[1]).resolve()
+exe = root / "Argoptes.exe"
+check = root / "workflow/argoptes/scripts/check.py"
+with tempfile.TemporaryDirectory(prefix="Argoptes QA ") as tmp, contextlib.chdir(tmp):
+    os.environ.update(ARGOPTES_EXE=str(exe), ARGOPTES_DATA=tmp)
+    subprocess.run([sys.executable, check, "doctor"], check=True, timeout=60)
+
+    def cli(*args, o=None):
+        p = subprocess.run(
+            [exe, *args],
+            input=json.dumps(o),
+            capture_output=True,
+            text=True,
+            timeout=45,
+        )
+        assert p.returncode == 0, p.stderr
+        return json.loads(p.stdout)
+
+    assert set(cli("--schema")["actions"]) == set("survey candidates target plane spatial video axis meridian solid probe network audit inspect gauge cloud dense".split())
+    sample = str(root / "assets/argoptes.png")
+    o = {"views": [{"path": sample}]}
+    reports = []
+    for a in ["survey", "inspect"]:
+        r = cli(a, "-", o=o)
+        p = Path(r["report"])
+        assert p.exists() and (p.parent / "survey.jpg").is_file()
+        reports.append(str(p))
+    assert (p.parent / "map1.png").is_file()
+    qa = subprocess.run(
+        [sys.executable, check, "evidence", *reports], capture_output=True
+    )
+    assert qa.returncode == 1 and json.loads(qa.stdout)["status"] == "review", qa
+    if "--cli-only" in sys.argv[2:]:
+        print("Portable CLI and MCP passed. Desktop skipped.")
+        sys.exit(0)
+    addr = ("127.0.0.1", 48973)
+    with socket.socket() as probe:
+        probe.bind(addr)
+    proc = subprocess.Popen([exe, "--desktop"])
+    try:
+
+        def call(action, **options):
+            with socket.create_connection(addr, 5) as s:
+                s.settimeout(25)
+                s.sendall(
+                    (
+                        json.dumps([Path(".session").read_text(), action, options])
+                        + "\n"
+                    ).encode()
+                )
+                result = json.loads(s.makefile("rb").readline())
+                assert "error" not in result, result
+                return result
+
+        for _ in range(100):
+            if Path(".session").exists():
+                break
+            time.sleep(0.2)
+        assert call("show")["source"] == ""
+        call("load", path=sample)
+        assert call("preview")["jpg"]
+        review = call("workspace", label="review", options={})
+        assert "ARGOPTES" in Path(review["index"]).read_text("utf8")
+        print("CLI, desktop, preview and review passed")
+    finally:
+        if proc.poll() is None:
+            proc.terminate()
+            proc.wait(timeout=10)

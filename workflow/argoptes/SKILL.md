@@ -1,0 +1,52 @@
+---
+name: argoptes
+description: Reverse engineer physical parts from photos, ruler images, scans or video, measure geometry, reproduce a real object in CAD or check CAD against photos. Skip unrelated CAD, graphics and video editing.
+---
+
+# Argoptes • observation to verified handoff
+
+Use the user's language. For a conceptual question explain only. For execution, stay within the requested deliverable. A measurement request does not need a new model. Never upload photos or change camera state without authorization.
+
+## Default deliverables
+
+For full 3D reconstruction, even short requests, load DELIVERY.md in this skill directory. Default to native .sc, editable parameters and feature tree, tested rebuild, ISO PDF/DXF/PNG, STEP/STL, render, all processed evidence and a verified offline Result.zip. Run scripts/deliver.py and scripts/verify_zip.py. Respect explicit scope and never present an incomplete package as complete.
+
+## Start safely
+
+1. Call argoptes.open_argoptes and inspect busy, source and current state. Leave existing work intact. If busy or MCP unavailable use stateless CLI. Never replace an unrelated active project. Use workspace new only if needed and safe. Work in a separate version directory. On a rerun find the original sources, baseline and old assumptions first. Keep originals immutable.
+2. Use argoptes.eyes survey on the full photo set. Inspect the returned sheet, then native details with engineering_eyes inspect or eyes candidates and eyes_image. Label physical features consistently. Record occlusion, perspective, glare and shape-only views. Check duplicates. Do not treat background behind glass, shadows, captions or repeated thread crests as landmarks. Reserve an unused view before fitting when possible.
+3. Only ask for new data when a missing critical dimension affects the requested result. Name the specific datum, angle and coplanar scale required. Complete the usable subset first.
+
+## Choose the simplest defensible method
+
+- Single ruler: verify numbered ticks visually, use control multi with consecutive confirmed intervals, or evidence for multiple photos. Report only projections along the ruler unless a common face is independently calibrated. Avoid converting a measured body length to scale and claiming the same length as validation.
+- Planar: original decoded pixels, matched lens profile once, eyes plane with measured anchors and separate check points. Verify printed target size and coplanarity. Use engineering_eyes gauge for gaps, angles, pitch, diameters and bolt circles. State the assumed noise; simulated spread excludes bias.
+- Spatial: eyes spatial with matched cameras, noncoplanar known anchors and consistent physical IDs. Inspect reprojection, baseline, rejected tracks and sensitivity. No depth from a single silhouette. Use cloud only on segmented points with known units. Dense requires calibrated horizontal stereo with measured transform and texture. Skip glass, glare and arbitrary photo pairs.
+- Keep observed pixels, calibrated measurements, estimates, inferred nominal features and unknowns distinct. Never infer thread standard, hidden depth, material or manufacturing tolerance as measured. Prefer vector profiles and editable solids for mechanical parts. Argoptes supplies evidence only. The agent chooses CAD, materials and any assumptions.
+
+## Geometric observations
+
+For ordinary objects try engineering_eyes(action="solid", options=...) on a box, tri_prism, tri_pyramid, pyramid or frustum. Use meridian for upright turned parts and axis for projected ruler dimensions. Always inspect native points first. Use at least two distinct poses per dimension when available, preferably three. Two readings cannot identify the bad one. Never invent hidden corners. Use eyes plane for one face.
+
+For solid, assign consistent physical IDs ABCD around the base (ABC on triangles), +X along AB, C toward +Y and right-handed +Z toward EFGH, EFG or apex P. Each view needs at least four noncoplanar fitting pixels. Pass views with path, points by ID, optional corners by ID as two edge traces, independent checks and optional calibrated f_px. Use undistorted images. Give width_mm only for known AB, otherwise report ratios. A general triangular pyramid needs at least three calibrated or five free-focal views with all four corners, and can still be ambiguous. Inspect mapN via eyes_image, check residuals, model sensitivity and independent checks. Never equate pixel residuals with mm accuracy. Keep decisions with the agent. Read SOLIDS.md alongside this skill.
+
+## Compare and hand off
+
+- Full physical reconstruction defaults to native SolidCraft parametric CAD. Read DELIVERY.md beside this file and follow it before building. An imported STEP or a script alone is not a native parametric deliverable. Validate solids, dimensions and units. Save a new revision. Check requested drawing scale, labels and preview the rendered files.
+- For comparisons use engineering_eyes audit with aligned binary STLs, one fixed camera per view, identical canvas, scale, masks and ignored regions across revisions. Inspect maps and local features. Separate observed fit from genuine holdout. A calibration or fitting view is not a holdout. Do not declare success on a higher global IoU if a critical feature regressed. Include old and new metrics, units and limitations. Pixel overlap is not dimensional accuracy.
+- If using desktop measurements save workspace and verify Review/index.html. Stateless reports are separate. Run the local evidence check below on available reports before final quantitative claims. Address failures, disclose unresolved flags, and record source paths, assumptions and links alongside the output. Do not block a qualified visual approximation when measurements are unavailable.
+
+## Local tools
+
+Prefer the configured Argoptes MCP. Use CLI for a busy desktop or missing tools. The install directory contains docs/GUIDE.md. Use absolute paths and UTF-8 JSON. Resolve scripts relative to this skill. For a portable install in PowerShell, set ARGOPTES_EXE to the full executable path or add its directory to PATH.
+
+    python ./scripts/check.py doctor
+    & $env:ARGOPTES_EXE survey $optionsFile
+    python ./scripts/check.py evidence $surveyReport $auditReport --out $newSummaryPath
+
+The checker returns 2 for invalid inputs or changed files, 1 for review, 0 for no detected issues. It checks recorded files and flags, not physical accuracy or independence. Store summaries in the task folder. Never overwrite the user's existing reports. If the app is unavailable use the original media and note any reduced confidence. Preserve other user and project instructions.
+
+## Constraint diagnostics
+Use engineering_eyes probe for subpixel corners, orthogonal line families (2 or 3 directions, 2+ parallel segments per direction, square pixels and known principal point) or verified coplanar DICT_4X4_50 marker coordinates. Check focal consistency across families. For network supply anchors as {id:[mm,sd_mm]}, readings as [{region,feature,px,sd_px}] and optional sums as {name:{id:coefficient}}. A region is one rectified pose at one scale. Use the same feature only for identical dimensions. Component sums require nonoverlapping intervals on one axis. Check residuals and shared covariance. next_feature ranks independent new measurements of known scale by expected variance reduction. Choose a near-normal pose exposing that feature. Never treat simulation or model spread as validation.
+
+Optional candidate_views maps pose names to {sd_mm:{feature:expected_sd},scale_fraction:0.01}. ranked_views compares trace reduction with correlated scale error inside each new pose. This is a forecast, not a camera pose detector.

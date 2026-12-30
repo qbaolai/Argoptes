@@ -1,0 +1,17 @@
+feature,CAD_mm,photo_mm,photo_minus_CAD_mm,image,caliper_mm,photo_minus_caliper_mm,caliper_minus_CAD_mm,note
+Span,112.0,111,-1.0,12,111.86,-0.86,-0.14,
+Breadth,66.0,65.4,-0.6,11,65.95,-0.55,-0.05,
+Plate,8.0,7.7,-0.3,10,8.11,-0.41,0.11,
+Bore,10.0,9.9,-0.1,1,9.82,0.08,-0.18,middle only vs aggregate
+Pitch,40.0,39.7,-0.3,,,,,no reading
+Offset,12.0,11.9,-0.1,,,,,no reading
+PostDia,30.0,29.6,-0.4,,,,,no reading
+PostRise,28.0,27,-1.0,8,27.82,-0.82,-0.18,
+StemDia,16.0,15.7,-0.3,9,15.90,-0.20,-0.10,
+StemRise,16.0,16,0.0,7,15.91,0.09,-0.09,
+BlockX,23.0,22.5,-0.5,4,23.04,-0.54,0.04,
+BlockY,29.0,28.6,-0.4,6,29.05,-0.45,0.05,
+BlockRise,24.0,23.8,-0.2,5,23.94,-0.14,-0.06,
+PeakDia,10.0,10,0.0,3,10.10,-0.10,0.10,
+ConeRise,32.0,32,0.0,,,,,no reading
+FootDia,26.0,unresolved,,2,25.53,,-0.47,contact height uncertain

@@ -1,0 +1,11 @@
+<style>button{font:inherit;background:#293844;color:#deefff;border:1px solid #4a6179;border-radius:6px;padding:7px 12px;margin:3px;cursor:pointer}button.active{background:#52ddc8;color:#101923}svg{width:100%;max-height:75vh} [hidden]{display:none!important}</style>
+<script>
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const s=b.closest('section'),svg=s.querySelector('svg'),a=s.querySelector('.sheet');
+ if(!svg)return;
+ s.querySelectorAll('button').forEach(t=>t.classList.toggle('active',t===b));
+ a.hidden=b.dataset.mode!=='all';svg.toggleAttribute('hidden',!a.hidden);
+ svg.querySelectorAll('g').forEach(g=>g.toggleAttribute('hidden',g.id!==b.dataset.mode));
+});
+</script>

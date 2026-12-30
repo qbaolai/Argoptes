@@ -1,0 +1,114 @@
+# Operator and agent guide
+
+[Tiếng Việt](VI.md) · [Connect an AI](#connect-a-client) · [Agent workflow](#agent-session) · [CLI](#cli-reference)
+
+## First run
+
+Open PowerShell **inside the extracted Argoptes folder**. No camera, model or AI account needed.
+
+![Demo plate with a scale](plate.png)
+
+~~~powershell
+.\Argoptes.exe --version
+$sample = (Resolve-Path .\docs\plate.png).Path
+$view = @{path=$sample; visible=@('middle')}
+@{views=@($view); targets=@('middle')} | ConvertTo-Json -Depth 8 | Set-Content survey.json -Encoding utf8
+$result = .\Argoptes.exe survey survey.json | ConvertFrom-Json
+Invoke-Item $result.sheet
+$region = @{id='middle'; roi=@(@(325,128),@(495,298)); mode='edge'}
+@{views=@(@{path=$sample; regions=@($region)})} | ConvertTo-Json -Depth 8 | Set-Content inspect.json -Encoding utf8
+$detail = .\Argoptes.exe inspect inspect.json | ConvertFrom-Json
+Invoke-Item $detail.sheet
+$detail.report
+~~~
+
+![First tile of the actual inspection sheet](edge.png)
+
+Look at the first tile. The white ring shows the detected edge. The coordinates in the code select the middle opening in this particular image. Change them for your own image. The report links the result back to the input.
+
+**Check by hand.** The two end ticks span 320 pixels. The opening spans about 98 pixels. 98 × 50 / 320 gives 15.31 mm. Inspect finds edges. This calculation supplies the scale. A single view cannot confirm depth.
+
+## Photograph your own part
+
+![Studio controls](studio.png)
+
+1. Use **Add images** to load a copy of your photos. Keep the ruler flush with the face of interest and shoot square to it. A ruler on the table will give the wrong scale for a raised face.
+2. Zoom in and check both endpoints. Use **Calibration** to set a known distance, then **Length** to select the endpoints of a feature on that plane.
+3. Check another known length before exporting. If it disagrees, check units, focus and perspective. For the next face, take another photo and calibrate again.
+4. Ask your agent to give you a table with feature, source image, reference, estimate, independent check and missing views. Give it the path to a local folder it can read.
+
+
+## Connect a client
+
+Place the extracted folder at its final location. For Codex use the setup script in the README or add this block to ~/.codex/config.toml with your actual path.
+
+```toml
+[mcp_servers.argoptes]
+command = 'D:\Tools\Argoptes\Argoptes.exe'
+args = ["--mcp"]
+```
+
+Copy workflow/argoptes to ~/.agents/skills/argoptes. Set ARGOPTES_EXE to the full executable path if copying manually. Restart the host. For any stdio MCP client use the executable as command and one argument `--mcp`. For clients without skill discovery, include the contents of SKILL.md and a path to DELIVERY.md in agent instructions. Keep this folder accessible. This distribution also includes AGENTS.md.
+
+Migration from Reality2CAD requires backing up the old integration first. Retire its server block, related tool overrides and old skill outside active discovery before registering Argoptes. Update explicit project references to argoptes.open_argoptes and the new skill. Preserve data separately. To uninstall remove the Argoptes block and its installed skill. Existing projects stay in the data folder.
+
+Run `python workflow/argoptes/scripts/check.py doctor` from the extraction root. This starts a fresh stdio process, checks eleven tool names and runs CLI help. It cannot confirm that your host has reloaded its configuration. In a new agent session ask it to list Argoptes tools and run a survey on assets/argoptes.png. No camera is required.
+
+## Agent session
+
+1. Read the [skill](../workflow/argoptes/SKILL.md). Call open_argoptes then control with action status. Preserve any open work. Use CLI for unattended sessions.
+2. Start with eyes, action survey, options like the example below. Open eyes_image with report and layer sheet. Use engineering_eyes inspect with matching feature IDs, then inspect map1, map2 and subsequent maps. Save **each** returned report path, including failures that produced reports.
+3. Use the simplest valid calibration. All points refer to original decoded pixels with origin at upper left. Verify tick values and planes independently. Never infer depth from apparent size.
+4. Keep an unfit view aside. Use audit to compare STL revisions in the same camera frame. Report local regressions even when global overlap improves.
+5. For a complete reconstruction read [delivery](../workflow/argoptes/DELIVERY.md) before modeling. Keep all evidence folders intact until archive verification.
+
+```json
+{"views":[{"path":"D:/Parts/front.png","visible":["rim"]}],"targets":["rim","bottom"]}
+```
+
+## CLI reference
+
+Use `Argoptes.exe ACTION options.json` or pipe UTF-8 JSON to `Argoptes.exe ACTION -`. Pass only the options object. Read stdout as JSON and check the exit code. Invalid analysis returns code 1 with error JSON on stderr. Run `--schema` for action descriptions. Report files contain input and result. Example for inspect:
+
+```json
+{"views":[{"path":"D:/Parts/front.png","regions":[{"id":"rim","roi":[[20,30],[310,260]],"mode":"edge"}]}]}
+```
+
+| Action | Use |
+| --- | --- |
+| survey | Contact sheet, quality, duplicates, missing targets |
+| inspect | Native crops, channels, edges and coverage |
+| candidates | Proposed lines and ellipse samples for review |
+| target | Printable board. Measure both printed scales |
+| plane | Four or more [u,v,Xmm,Ymm] anchors plus separate checks |
+| spatial | Matched cameras and six or more noncoplanar anchors per view |
+| gauge | Measurements and simulated spread from a plane report |
+| cloud | Fit segmented points. Confirm units independently |
+| dense | Calibrated horizontal stereo on textured surfaces |
+| audit | Fixed-pose revision comparisons with binary STL files |
+
+Studio groups file and camera actions under Source, fits under Geometry and distance tools under Measure. Calibrate at right before measuring. Ctrl+O opens a file, Ctrl+S saves, Ctrl+R opens the offline review. Shift-click to pin a note. Studio review and stateless reports are separate. Use Review → Open all project folders to locate both. Only start a camera with permission.
+
+## Optional CAD handoff
+
+Install Python 3.11 dependencies in a separate environment with `python -m pip install -r workflow/argoptes/requirements.txt`. Point SOLIDCRAFT_CLI at your trusted SolidCraft CLI executable. Keep plans outside Result. The checker uses OpenCV for survey hashes. Exit 1 indicates review, 2 invalid input, 0 no detected flags. The delivery scripts expect a compatible SolidCraft document and CLI, envelope-changing edit, selectable PDF text and the exact folder layout in DELIVERY.md. They verify existing work. The agent creates the CAD and drawings. Do not share source photos or local file paths publicly without review.
+
+## Geometric constraints
+
+For sparse polyhedral measurements see [SOLIDS](SOLIDS.md). For turned profiles see [MERIDIAN](MERIDIAN.md). Both actions use engineering_eyes or the stateless CLI in the source version. Use the installed server schema to verify availability before calling an older packaged build.
+
+## Constraint diagnostics
+Use engineering_eyes probe for subpixel corners, orthogonal line families (2 or 3 directions, 2+ parallel segments per direction, square pixels and known principal point) or verified coplanar DICT_4X4_50 marker coordinates. Check focal consistency across families. For network supply anchors as {id:[mm,sd_mm]}, readings as [{region,feature,px,sd_px}] and optional sums as {name:{id:coefficient}}. A region is one rectified pose at one scale. Use the same feature only for identical dimensions. Component sums require nonoverlapping intervals on one axis. Check residuals and shared covariance. next_feature ranks independent new measurements of known scale by expected variance reduction. Choose a near-normal pose exposing that feature. Never treat simulation or model spread as validation.
+
+Optional candidate_views maps pose names to {sd_mm:{feature:expected_sd},scale_fraction:0.01}. ranked_views compares trace reduction with correlated scale error inside each new pose. This is a forecast, not a camera pose detector.
+
+## Video observations (source preview)
+
+Run from the checkout in PowerShell with a local video under the media root.
+
+    $env:ARGOPTES_MEDIA = 'D:\Media'
+    .\tools\video.ps1 -Path 'D:\Media\capture.mov' -Limit 12 -Hz 4
+
+Source MCP engineering_eyes action video accepts path, limit (1..40), hz (0..30 exclusive of zero), optional normalized roi [left,top,right,bottom] for ranking only. Use eyes_image with sheet. Read result.views in evidence.json for zero-based decoded frame IDs, approximate seconds, PNG paths and DICT_4X4_50 corners in decoded pixels. Send selected paths to inspect or probe. Cached runs validate output hashes. Set ARGOPTES_MEDIA before launching the client. The default is Videos under your home directory. Reports go into its Argoptes subfolder.
+
+One sharp candidate per equal frame-count interval, then near-duplicate rejection. Requires FFmpeg-readable video with frame count and FPS. Check incomplete, motion blur, variable frame rate and hand occlusion. No object tracking yet. A stationary tag tracks the scene when the object moves. A moved ruler provides only local evidence. Do not transfer scale, calibration or poses without verification. Use separate rigid groups and independent checks before CAD.

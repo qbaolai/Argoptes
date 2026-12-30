@@ -1,0 +1,36 @@
+# Mình dùng Argoptes với AI như thế nào?
+
+Bạn thử với hình này trước nhé. Mình để sẵn trong thư mục `docs` để bạn khỏi phải đi kiếm thước rồi chụp hình ngay từ đầu.
+
+![Tấm mẫu có ba lỗ](plate.png)
+
+## Cài trên Windows 64-bit
+
+1. Vào [Releases](https://github.com/qbaolai/Argoptes/releases/tag/v1.0.0-rc.4), tải file có đuôi **win-x64.zip**. Giải nén cả thư mục vào chỗ bạn định dùng lâu dài. Mở `Argoptes.exe` là dùng được Studio.
+2. Nếu dùng Codex, cài Python 3.11 trở lên. Mở thư mục chứa file exe, gõ `powershell` trên thanh địa chỉ rồi nhấn Enter.
+3. Chạy dòng đầu để xem chương trình sẽ thêm gì. Nếu đúng thư mục của bạn thì chạy dòng thứ hai.
+
+~~~powershell
+python tools/setup_agent.py
+python tools/setup_agent.py --install
+~~~
+
+Tắt rồi mở lại Codex. Mở thư mục vừa giải nén trong Codex và thử nhắn như vầy.
+
+> Đọc AGENTS.md và skill Argoptes giùm mình. Dùng Argoptes xem hình docs/plate.png, đo thử đường kính lỗ ở giữa. Cho mình xem luôn hình bắt biên và giải thích lấy tỉ lệ ở đâu ra nhé.
+
+![Biên lỗ giữa](edge.png)
+
+Bạn sẽ thấy một vòng tròn như hình trên. Từ vạch 0 tới 50 mm là 320 pixel. Lỗ rộng khoảng 98 pixel, tính ra khoảng **15,3 mm**. Nếu AI nói luôn lỗ sâu bao nhiêu thì hỏi lại coi nó lấy số đó ở đâu ra nhé. Hình này chưa có thông tin chiều sâu.
+
+## Giờ tới chi tiết của bạn
+
+Chụp thẳng mặt cần đo. Nhớ kê thước ngang với mặt đó. Ví dụ bạn đo mặt trên của một cái hộp mà lại để thước dưới bàn thì dễ bị sai tỉ lệ. Chụp thêm mặt bên nếu cần chiều cao. Chừa một kích thước đo bằng thước cặp để kiểm tra sau.
+
+> Hình mình để trong D:\Parts. Xem đủ các góc trước, đánh dấu giúp mình từng vị trí đo. Lập bảng kích thước theo mm, ghi rõ số nào đo được, số nào đang đoán. Thiếu góc nào thì chỉ mình chụp thêm. Khoan dựng CAD.
+
+## Nếu AI chưa thấy Argoptes
+
+Chạy `python workflow/argoptes/scripts/check.py doctor` trong thư mục chứa file exe. Nếu báo đã có cấu hình, kiểm tra đường dẫn cũ trước khi sửa. Với AI khác có hỗ trợ MCP stdio, dùng đường dẫn đầy đủ tới file exe và đối số `--mcp`. Cho AI đọc [skill](../workflow/argoptes/SKILL.md). Nếu AI chỉ chat trên web và không truy cập được máy, bạn có thể [chạy bằng PowerShell](GUIDE.md#first-run) rồi gửi ảnh kết quả đã kiểm tra thông tin riêng tư.
+
+[Đối chiếu với thước cặp](G01.md) · [Hướng dẫn chi tiết](GUIDE.md)
