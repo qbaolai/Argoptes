@@ -9,6 +9,8 @@ Use the user's language. For a conceptual question explain only. For execution, 
 
 ## Default deliverables
 
+For full image-to-3D work read [SOLIDCRAFT.md](SOLIDCRAFT.md) alongside DELIVERY.md. Use visible driving dimensions and a bilingual live Dimensions.html for each part. Preserve explicit narrower scope.
+
 For full 3D reconstruction, even short requests, load DELIVERY.md in this skill directory. Default to native .sc, editable parameters and feature tree, tested rebuild, ISO PDF/DXF/PNG, STEP/STL, render, all processed evidence and a verified offline Result.zip. Run scripts/deliver.py and scripts/verify_zip.py. Respect explicit scope and never present an incomplete package as complete.
 
 ## Start safely

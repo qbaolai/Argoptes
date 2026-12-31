@@ -1,5 +1,7 @@
 # Full CAD delivery • Codex user default
 
+For full image-to-3D work read [SOLIDCRAFT.md](SOLIDCRAFT.md) alongside DELIVERY.md. Use visible driving dimensions and a bilingual live Dimensions.html for each part. Preserve explicit narrower scope.
+
 Applies automatically to physical-object 3D reconstruction or a request to follow the complete workflow. Honor narrower explicit requests. Keep Argoptes observational. No upload. Only include task-related media. Preserve prior work and use a new, dedicated folder per revision.
 
 1. Open/check Argoptes, run survey and inspect. Retain every report path, including iterations, and source images in original resolution. Save captures, manual overlays, masks and V8 Review assets if used. Reserve independent views before fitting. Never confuse independent validation with alignment.
