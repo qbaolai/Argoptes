@@ -166,6 +166,11 @@ def evidence(paths):
             for name in expected:
                 verify(path.parent / name, r["output_sha256"][name])
             flags.append(r["warning"])
+        elif a == "cylinder":
+            if set(r["output_sha256"]) != {"map1.png", "cylinder.csv"}:
+                raise ValueError("Incomplete cylinder evidence")
+            for name,h in r["output_sha256"].items():
+                verify(path.parent / name,h)
         elif a == "bundle":
             for i in range(len(o["views"])):
                 if not (path.parent / f"map{i+1}.png").is_file():

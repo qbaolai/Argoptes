@@ -214,16 +214,31 @@ def fit2d(o, out):
     gray = cv.GaussianBlur(cv.cvtColor(im, cv.COLOR_BGR2GRAY).astype("f"), (5, 5), 0.9)
     from eyes10 import inside
 
-    if "anchors" in o:
-        for key in ("anchors", "checks"):
-            inside(points(o[key], 1, 4)[:, :2], im.shape[1], im.shape[0])
-    else:
-        inside(
-            points([o["reference"]["a"], o["reference"]["b"]], 2, 2),
-            im.shape[1],
-            im.shape[0],
+    from multiscale import board_map, multiple, draw
+
+    check(
+        sum(key in o for key in ("reference", "references", "charuco", "anchors")) == 1,
+        "Choose exactly one calibration plane",
+    )
+    if "charuco" in o or "references" in o:
+        check(k is None, "Use calibrated anchors for lens profiles")
+        convert, cal = (
+            board_map(im, o["charuco"])
+            if "charuco" in o
+            else multiple(im, o["references"])
         )
-    convert, cal = metric(o, k, d)
+    else:
+        if "anchors" in o:
+            for key in ("anchors", "checks"):
+                inside(points(o[key], 1, 4)[:, :2], im.shape[1], im.shape[0])
+        else:
+            inside(
+                points([o["reference"]["a"], o["reference"]["b"]], 2, 2),
+                im.shape[1],
+                im.shape[0],
+            )
+        convert, cal = metric(o, k, d)
+    failed = cal.get("failed", False)
     rows = []
     seen = set()
     files = []
@@ -240,6 +255,15 @@ def fit2d(o, out):
         ends, pts, keep, err, curve = fit(gray, item, radius)
         z = float(item.get("height_mm", 0))
         check(not z or "pose" in cal, "Height requires calibrated pose")
+        if "hull" in cal:
+            check(
+                all(
+                    cv.pointPolygonTest(np.array(cal["hull"], "f"), tuple(pt), False)
+                    >= 0
+                    for pt in ends
+                ),
+                "Outside calibrated board region",
+            )
         xy = convert(ends, z)
         length = math.dist(*xy)
         rms = float(np.sqrt(np.mean(err[keep] ** 2)))
@@ -257,6 +281,10 @@ def fit2d(o, out):
             )
         if "reference" in cal:
             frac = math.hypot(frac, math.sqrt(2) * sd / math.dist(*cal["reference"]))
+        if "spread" in cal:
+            frac = math.hypot(
+                frac, cal["spread"], math.sqrt(2) * sd / cal["shortest_px"]
+            )
         sigma = math.hypot(np.linalg.norm(jac) * max(sd, rms), length * frac)
         cad = item.get("cad_mm")
         check(
@@ -280,6 +308,7 @@ def fit2d(o, out):
         rows.append(
             dict(
                 **ref_fields,
+                calibration_status="failed" if failed else "review",
                 scale_px_per_mm=cal.get("scale_px_per_mm"),
                 id=name,
                 kind=item.get("kind", "gap"),
@@ -298,6 +327,8 @@ def fit2d(o, out):
             )
         )
         page = im.copy()
+        if "lines" in cal:
+            draw(page, cal)
 
         def line(pair, color):
             cv.line(page, *np.rint(pair).astype(int), color, 2, cv.LINE_AA)
@@ -339,9 +370,13 @@ def fit2d(o, out):
         extra = f"CAD delta {length - cad:+.3f} mm" if cad else "No CAD reference"
         scale = (
             f"{cal['scale_px_per_mm']:.4f} px/mm"
-            if "reference" in cal
+            if "scale_px_per_mm" in cal
+            else f"Board check max {cal['check_max_px']:.2f} px"
+            if "hull" in cal
             else f"Calibrated plane Z={z:g} mm"
         )
+        if failed:
+            extra = "FAILED BOARD CHECK - DIAGNOSTIC ONLY"
         for j, msg in enumerate(
             [
                 f"{name}   {length:.3f} mm   conditional SD {sigma:.3f} mm   {extra}",
@@ -376,6 +411,8 @@ def fit2d(o, out):
     return dict(
         rows=rows,
         calibration=cal,
+        status="review",
+        issues=["Board check failed. Diagnostic only."] if failed else [],
         sheet=files[1],
         maps=[f for f in files if f.endswith(".png")],
         output_sha256={

@@ -180,7 +180,7 @@ def gather():
         required = []
         if act == "survey":
             required = ["survey.jpg"]
-        if act in ("measure","fit2d"):
+        if act in ("measure","fit2d","cylinder"):
             required = list(r["output_sha256"])
             dest = base / "Measurements" / folder.name
             dest.mkdir(parents=True, exist_ok=True)

@@ -673,11 +673,13 @@ def dense(o, out):
 from measure import measure
 from fit2d import fit2d
 from bundle import bundle
+from cylinder import cylinder
 
 ACTIONS = {
     "measure": measure,
     "fit2d": fit2d,
     "bundle": bundle,
+    "cylinder": cylinder,
     "video": video_extract,
     "axis": measure_axis,
     "probe": probe,

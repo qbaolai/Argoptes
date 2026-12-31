@@ -161,3 +161,40 @@ Run audit with consecutive STL versions in the same coordinate frame and optiona
 ### Validation limits
 
 On 24 deterministic noisy simulated widths, mean absolute error went from 0.868 mm for the seed coordinates to 0.034 mm after fitting (P95 0.109 mm). The tilted lens tests exercise exact projected points, not real camera calibration. On the single RC.5 jaw example with the same 427 px board scale, the display read 24.03 mm, the manual estimate was 23.83 mm and the fitted estimate was 23.77 mm. The increased discrepancy blocks promotion to stable. Do not extrapolate these results to other objects.
+
+### Multiple references (source preview)
+
+For fit2d, replace reference with references (2–64 objects with a, b, mm on the same plane). Pick corresponding points on the tick strokes at the same vertical position. Two scales must agree within 1.5%. With more, a majority must agree with the median within 1.5%. The scale uses squared pixel length weights. Inspect accepted and scales in calibration. This checks consistency, not shared bias, perspective or print accuracy.
+
+Alternatively set "charuco":{} to detect a 7 by 10 DICT_4X4_50 board with 24 mm squares and 16 mm markers. Override size, square_mm, marker_mm and legacy for other layouts. The planar fit needs 12+ corners. One in four sorted IDs is withheld. Orange lines join measured inliers, magenta crosses identify checks. Default worst held-out error limit is 3 px. Failed fits stop by default. Explicit diagnostic:true inside charuco allows inspection of failed check residuals, marking rows failed. Do not use them for dimensions. Both modes assume a flush target. For raised features use a lens profile, measured height and checked anchors. Do not pool paper and tool scales.
+
+## Cylinder on a support plane
+
+Use action `cylinder` for a circular barrel lying on its straight side. This is distinct from the existing cloud cylinder fit and the axial meridian profile. The method estimates the radius from tangent planes and contact. No CAD dimension is used as a prior.
+
+### Geometry
+
+Work with world support Z = 0. Let C be the calibrated camera centre, H = |Cz| and u the unit normal from the support towards C. Undistort sampled pixel coordinates and rotate the resulting rays into world coordinates. Fit each family of side rays to a plane through C. Inward unit normals n1 and n2 determine the cylinder direction by their cross product. Project that direction onto the support to get a unit axis a and refit both planes subject to n·a = 0. Let b = normalize(u × a).
+
+The nearest point of the axis relative to the camera is O = d b + (r − H) u, since the cylinder centre is one radius above its support. Tangency requires n·O = r. Solve the two linear equations for signed displacement d and radius r.
+
+    [ n1·b   n1·u − 1 ] [ d ]     [ H n1·u ]
+    [ n2·b   n2·u − 1 ] [ r ]  =  [ H n2·u ]
+
+For an optional circular end rim of independently known radius rho, a support line on its projection defines an inward plane normal m. At station s along a, m·(O+s a) = rho sqrt(1−(m·a)^2). The absolute difference between stations gives axial length. A point on the axis uses rho = 0. A rounded cap silhouette does not necessarily locate that point. A wrong end model biases length.
+
+For a centred, front-facing barrel, let q be its apparent half-width mapped onto the support. Then tan(alpha) = q/H and sin(alpha) = r/(H−r). Hence diameter = 2q/(sqrt(1+(q/H)^2)+q/H). Camera height remains necessary even with arbitrarily many ticks on one ruler if focal length is unknown. Different H and focal lengths can give identical pixels.
+
+### Inputs and review
+
+Supply one view with path and camera as in fit2d, plus anchors and checks on the actual support plane. Supply supported=true only for a straight wall in contact with that support. The two sides arrays each contain 3–512 ordered decoded pixel pairs sampled along straight silhouette edges. Prefer 10 or more spread samples. Optional ends contains two objects, each with line (two points defining a projected end tangent in undistorted geometry, supplied as corresponding raw pixels) and radius_mm. No thread, shoulder or base radius is inferred. The side_limit_px default is 2 undistorted pixels. A deterministic least-median fit needs 70% consensus per side. Inspect red rejected samples, individual errors, tilt and residuals. A good fit cannot prove support contact. A protruding cap, an elliptical or tapered wall, a compressible support and a wrong scale can all invalidate the answer.
+
+For sensitivity only, omit camera, anchors and checks. Provide sensitivity.references as multiple known ruler segments, camera_heights_mm as an increasing array and ruler_height_mm above the support. These hypotheses assume a perpendicular camera with centred principal point, square pixels and zero distortion. Each focal length equals observed px/mm times the difference of heights. Use these scenarios to explain ambiguity. Never select a height by matching a desired CAD result. Always retain the review status.
+
+See tests/verify_cylinder.py for executable inputs and independent projection tests. The synthetic noise test assumes exact intrinsics and pose. Results cannot certify real camera accuracy.
+
+### References
+
+- [Criminisi, Reid and Zisserman, Single View Metrology](https://pages.cs.wisc.edu/~dyer/ai-qual/criminisi-iccv99.pdf) for reference planes and geometric ambiguity.
+- [Zhang, Flexible Camera Calibration by Viewing a Plane from Unknown Orientations](https://robots.stanford.edu/cs223b04/JeanYvesCalib/papers/zhan99.pdf) for calibrated planar targets.
+- [IEEE Transactions on Robotics, 2005, cylinder projection geometry](https://www-sop.inria.fr/members/Philippe.Martinet/publis/2005/tro05pierre.pdf) for the two silhouette planes. The contact solve and test protocol above are specific to Argoptes.
