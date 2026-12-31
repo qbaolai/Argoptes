@@ -1,3 +1,10 @@
+# 1.0.0-rc.11 · Automatic ruler measurements and SolidCraft workflow
+
+- Detect ruler graduations, check the pitch fit and export annotated photos and residuals.
+- Test conditional perspective in rangefit and retain rejected projections for review.
+- Include the SolidCraft workflow, offline bilingual dimension generator and real CP5000 measurements.
+- Ruler span deviation improved in the bottle test. Inter-view diameter and length agreement worsened. See the guide for limitations.
+
 # 1.0.0-rc.10 · Camera distance and support geometry
 
 - Added selfcal and rangefit to the CLI and agent tools. Both export annotated maps and keep weak fits under review.

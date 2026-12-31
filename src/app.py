@@ -138,7 +138,7 @@ def server():
 
 if __name__ == "__main__" and sys.argv[1:] not in ([], ["--desktop"], ["--mcp"]):
     if sys.argv[1:] == ["--version"]:
-        print("Argoptes 1.0.0-rc.10")
+        print("Argoptes 1.0.0-rc.11")
     else:
         import eyes_cli
     sys.exit()

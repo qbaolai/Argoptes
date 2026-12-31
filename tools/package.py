@@ -9,6 +9,14 @@ assert (app / "Argoptes.exe").is_file()
 for name in [
     "LICENSE",
     "docs/VI.md",
+    "docs/ruler-p2.jpg", "docs/ruler-comparison.csv",
+    "docs/cp5000/Editor.png",
+    "docs/cp5000/guide.jpg",
+    "docs/cp5000/holster.jpg",
+    "docs/cp5000/ledger.csv",
+    "docs/cp5000/pencil.jpg",
+    "docs/cp5000/Preview.png",
+
     "docs/jaw.png", "docs/jaw.csv", "docs/roller.png",
     "docs/bottle.jpg", "docs/bottle.csv",
     "docs/plate.png",
@@ -62,7 +70,7 @@ shutil.copyfile(Path(sys.base_prefix) / "LICENSE.txt", notes / "Python.txt")
 )
 out = base / "release"
 out.mkdir(exist_ok=True)
-archive = out / "Argoptes-1.0.0-rc.10-win-x64.zip"
+archive = out / "Argoptes-1.0.0-rc.11-win-x64.zip"
 with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=5) as z:
     for f in sorted(app.rglob("*")):
         if not f.is_file():

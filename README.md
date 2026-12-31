@@ -2,13 +2,26 @@
 
 # Argoptes
 
-**Mechanical vision for AI agents** · Windows x64 · Public preview 1.0.0-rc.10
+**Mechanical vision for AI agents** · Windows x64 · Public preview 1.0.0-rc.11
 
-[Download for Windows](https://github.com/qbaolai/Argoptes/releases/tag/v1.0.0-rc.10) · [Tiếng Việt](docs/VI.md) · [Guide](docs/GUIDE.md) · [For AI agents](AGENTS.md) · [Accuracy](docs/G01.md)
+[Download for Windows](https://github.com/qbaolai/Argoptes/releases/tag/v1.0.0-rc.11) · [Tiếng Việt](docs/VI.md) · [Guide](docs/GUIDE.md) · [For AI agents](AGENTS.md) · [Accuracy](docs/G01.md)
 
 I wanted to take a few photos of a part on my desk, give them to an AI and ask it to draw the part for me. Then came the fun part. How do I know where the AI got that 30 mm from?
 
 That's why I made Argoptes. It gives your agent a way to look closer, measure what it can and show you the pictures and numbers behind its answer. You can open the same evidence yourself. CAD is a separate step.
+
+## From a carpenter’s pencil to a SolidCraft model
+
+![SolidCraft R2 model of the NicPro CP5000 pencil and clip-on holster](docs/cp5000/Preview.png)
+
+| Pencil | Metal guide | Holster |
+|---|---|---|
+| ![Pencil length on a C01 board](docs/cp5000/pencil.jpg) | ![Metal guide length](docs/cp5000/guide.jpg) | ![Holster length](docs/cp5000/holster.jpg) |
+| Photo 158.25 mm · CAD 157 mm | Photo 38.53 mm · CAD 40 mm | Photo 117.80 mm · CAD 109 mm |
+
+Cyan lines mark the measured spans. Gold lines mark a 24 mm reference. The holster projects **8.80 mm longer** than the model. The parts sit above the board, and the CAD dimensions are design choices. None of these lengths has an independent physical check.
+
+[Inspect all eight measurements](docs/cp5000/ledger.csv) · [See the bilingual dimension editor](docs/cp5000/Editor.png) · [SolidCraft workflow](workflow/argoptes/SOLIDCRAFT.md)
 
 ## Measurements from real photos
 
@@ -20,11 +33,11 @@ The orange line spans four nominal 24 mm squares. The cyan endpoints mark the fi
 
 ### Eye-drop bottle · ruler only
 
-![Eye-drop bottle beside a ruler with sampled edges, end lines and conditional diameter](docs/bottle.jpg)
+![Detected ticks and circular openings on the ruler next to the bottle](docs/ruler-p2.jpg)
 
-The ruler gives **28.83 pixels/mm** in this view. We marked ruler segments and sampled both sides of the bottle. With no camera distance supplied, the estimated diameter ranges from **21.48 to 26.17 mm** across the assumed focal lengths. The two shots have nearly the same magnification, so Argoptes withheld a single diameter.
+RC.11 detected **199 ticks** in this view. Across 15 nominal 10 mm spans in two photos, mean absolute deviation fell from 0.0486 to 0.0183 mm. The 3D check was less consistent. Mean disagreement in bottle diameter between views rose from 0.0287 to 0.0351 mm across the focal sweep. The reported range assumes an overhead view. The diameter remains unverified.
 
-[Inspect all 81 scenarios](docs/bottle.csv). The photo is view 2. The sweep assumes a nearly overhead camera, a circular barrel resting on the support and ruler marks at support level. These bounds describe sensitivity to the chosen assumptions. The actual diameter remains unverified.
+[Compare the 15 spans](docs/ruler-comparison.csv) · [Automatic ruler guide](docs/GUIDE.md#p2--automatic-ruler-graduations) · [RC.10 baseline](docs/bottle.csv)
 
 ### Thumb roller · 11.14 mm estimate
 
@@ -78,7 +91,7 @@ A single image cannot establish hidden geometry. Report scale, lens assumptions 
 
 Copyright © 2026 qbaolai. Argoptes is licensed under the [GNU General Public License version 3 only](LICENSE) (`GPL-3.0-only`). Argoptes comes without warranty. Third-party components retain their own licenses. See the notices folder in the Windows package.
 
-[Source for this Windows build](https://github.com/qbaolai/Argoptes/releases/download/v1.0.0-rc.10/Argoptes-1.0.0-rc.10-source.zip) · [Build instructions](docs/RELEASE.md)
+[Source for this Windows build](https://github.com/qbaolai/Argoptes/releases/download/v1.0.0-rc.11/Argoptes-1.0.0-rc.11-source.zip) · [Build instructions](docs/RELEASE.md)
 
 ## Donate for me
 
