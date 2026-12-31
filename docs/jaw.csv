@@ -1,0 +1,2 @@
+ref_ax,ref_ay,ref_bx,ref_by,ref_mm,scale_px_per_mm,id,kind,ax,ay,bx,by,height_mm,estimate_mm,conditional_sd_mm,rms_px,used,total,cad_mm,delta_mm
+16.0,449.0,443.0,449.0,96,4.447916666666667,Jaw,gap,124.93977078010529,393.9991652008159,230.64182425943505,395.46423461654774,0.0,23.766678675655,0.16377421926922026,0.0478778154132259,82,82,,

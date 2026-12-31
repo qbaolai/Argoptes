@@ -1,3 +1,9 @@
+# 1.0.0-rc.10 · Camera distance and support geometry
+
+- Added selfcal and rangefit to the CLI and agent tools. Both export annotated maps and keep weak fits under review.
+- Added reference consensus, cylinder contact fitting and focal sensitivity profiles.
+- Published real measurements and CSV examples. The jaw fit missed the display by 0.26 mm. The bottle diameter remains unresolved.
+
 # 1.0.0-rc.9 · Local validation candidate
 
 - RC.6 adds subpixel edge profiles and robust gap, circle and ellipse fitting with residual exports.

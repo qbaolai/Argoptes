@@ -1,16 +1,24 @@
-**Bản thử nghiệm cục bộ RC.9** · Xem [hướng dẫn](GUIDE.md#rc6rc9-validation-candidate). Liên kết tải công khai dưới đây dành cho RC.5. Phép đo mỏ thước sau tinh chỉnh lệch 0,26 mm so với màn hình, tăng từ 0,20 mm. Chưa đạt điều kiện Stable.
-
 # Mình dùng Argoptes với AI như thế nào?
 
 ## Tự kiểm tra phép đo
 
-Màn hình hiện **24,03 mm**. Bốn ô 24 mm trên giấy trải dài 427 pixel. Khoảng mở 106 pixel tương ứng **23,83 mm**, thấp hơn số hiển thị khoảng 0,20 mm. Mỏ thước cao hơn mặt giấy. Góc chụp và cách chọn điểm cũng ảnh hưởng kết quả.
+### Mỏ thước cặp
 
-![Mốc vàng và khoảng mở màu xanh](https://github.com/qbaolai/Argoptes/releases/download/v1.0.0-rc.5/gap-measure.png)
+![Mỏ thước cặp và điểm đo](jaw.png)
 
-Dùng hai vạch 70 và 200 mm trên thân làm chuẩn, đường kính con lăn ước tính **11,14 mm**. Chưa đo đối chứng con lăn bằng dụng cụ khác.
+Màn hình hiện **24,03 mm**. Phần mềm dùng bốn ô 24 mm làm chuẩn và đo được **23,77 mm**, thấp hơn 0,26 mm. Lần chọn điểm thủ công trước đó lệch 0,20 mm. Mỏ thước nằm cao hơn mặt giấy. [Xem tọa độ và sai số khớp](jaw.csv).
 
-![Đường kính con lăn](https://github.com/qbaolai/Argoptes/releases/download/v1.0.0-rc.5/wheel-measure.png)
+### Chai thuốc nhỏ mắt chỉ có thước làm chuẩn
+
+![Đường kính chai theo các giả định tiêu cự](bottle.jpg)
+
+Ở ảnh thứ hai, tỷ lệ là **28,83 px/mm**. Đường kính thay đổi từ **21,48 đến 26,17 mm** khi quét các tiêu cự giả định. Hai ảnh có độ phóng đại quá gần nhau để chốt một giá trị. Dải này giả định máy chụp gần vuông góc, thân chai tròn nằm trên mặt đỡ và vạch thước ngang mặt đỡ. Chưa có số đo độc lập để đối chứng. [Xem 81 kịch bản](bottle.csv).
+
+### Con lăn
+
+Dùng hai vạch 70 và 200 mm trên thân làm chuẩn, đường kính con lăn ước tính **11,14 mm**. Chưa đo đối chứng bằng dụng cụ khác.
+
+![Đường kính con lăn](roller.png)
 
 [Xem cách xuất ảnh và CSV](GUIDE.md#measure).
 
@@ -20,7 +28,7 @@ Bạn thử với hình này trước nhé. Mình để sẵn trong thư mục `
 
 ## Cài trên Windows 64-bit
 
-1. Vào [Releases](https://github.com/qbaolai/Argoptes/releases/tag/v1.0.0-rc.5), tải file có đuôi **win-x64.zip**. Giải nén cả thư mục vào chỗ bạn định dùng lâu dài. Mở `Argoptes.exe` là dùng được Studio.
+1. Vào [Releases](https://github.com/qbaolai/Argoptes/releases/tag/v1.0.0-rc.10), tải file có đuôi **win-x64.zip**. Giải nén cả thư mục vào chỗ bạn định dùng lâu dài. Mở `Argoptes.exe` là dùng được Studio.
 2. Nếu dùng Codex, cài Python 3.11 trở lên. Mở thư mục chứa file exe, gõ `powershell` trên thanh địa chỉ rồi nhấn Enter.
 3. Chạy dòng đầu để xem chương trình sẽ thêm gì. Nếu đúng thư mục của bạn thì chạy dòng thứ hai.
 
@@ -51,7 +59,7 @@ Chạy `python workflow/argoptes/scripts/check.py doctor` trong thư mục chứ
 
 ## Giấy phép
 
-Mình phát hành Argoptes theo [GNU GPL phiên bản 3](../LICENSE) (GPL-3.0-only). Bạn có thể tải [mã nguồn đi kèm bản Windows](https://github.com/qbaolai/Argoptes/releases/download/v1.0.0-rc.5/Argoptes-1.0.0-rc.5-source.zip) và [tự build](RELEASE.md).
+Mình phát hành Argoptes theo [GNU GPL phiên bản 3](../LICENSE) (GPL-3.0-only). Bạn có thể tải [mã nguồn đi kèm bản Windows](https://github.com/qbaolai/Argoptes/releases/download/v1.0.0-rc.10/Argoptes-1.0.0-rc.10-source.zip) và [tự build](RELEASE.md).
 
 ## Donate for me
 
