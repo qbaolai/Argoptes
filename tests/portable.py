@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory(prefix="Argoptes QA ") as tmp, contextlib.chdir
         assert p.returncode == 0, p.stderr
         return json.loads(p.stdout)
 
-    assert set(cli("--schema")["actions"]) == set("survey candidates target plane spatial video axis meridian solid probe network audit inspect cylinder rangefit selfcal bundle fit2d measure gauge cloud dense".split())
+    assert set(cli("--schema")["actions"]) == set("survey candidates target plane spatial video axis meridian solid probe network audit inspect cylinder rangefit ruler selfcal bundle fit2d measure gauge cloud dense".split())
     sample = str(root / "assets/argoptes.png")
     o = {"views": [{"path": sample}]}
     reports = []

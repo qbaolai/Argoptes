@@ -281,3 +281,48 @@ Default focal_ratios=[0.45,3] multiplies the long image dimension. This is a
 chosen scenario range, never an observed distance or a confidence interval.
 A single scale cannot separate focal length and range. Verify against an
 independent physical measurement before using dimensions for manufacturing.
+
+## P2 · Automatic ruler graduations
+
+Run the ruler action through eyes or the CLI with one view. Example input for
+a ruler with half-millimetre markings and circular apertures follows.
+
+    {"views":[{"path":"ruler.jpg","tick_mm":0.5,"circular_holes":true}]}
+
+Supply the physical pitch of the **smallest visible division**. Inspect the
+overlay to rule out detection of every other mark, a second scale or repeating
+texture. The program does not read units or labels. Orange marks show fit
+samples and pink marks indicate reserved ticks. Green ellipses indicate hole
+candidates. Optional view.segments is a list of objects with a and b pixel
+pairs on the marked edge. The result is the distance projected along that edge.
+Endpoints must lie within the observed range and within 3 mm of the tick line.
+
+The detector votes for aligned ends of elongated contours, estimates local
+pitch, fills small index gaps and refines intensity peaks across the tick band.
+Every fifth peak is reserved for fit checks after detection. Fit a projective
+coordinate u = u0 + s X / (1 + g X). A cubic mapping is used for in-range
+ruler readings only if a second tuning split improves RMS by over 15 percent.
+This empirical correction may absorb lens distortion, paper curvature or
+printing error. It cannot identify their physical causes. Reported sensitivity
+combines tick error and scale drift from five excluded blocks. It excludes
+endpoint and pitch errors. Check ticks share the detection stage and cannot
+independently certify absolute scale.
+
+For rangefit, replace references with tick_mm in every view. Keep supported,
+shared_lens_and_barrel, ruler_height_mm and manually selected sides as above.
+The projective derivative gives the camera-space ruler axis for each candidate
+focal length. If circular_holes is true, conjugate directions from candidate
+ellipses constrain transverse tilt. Without agreement the solver uses minimum
+transverse tilt. The local cubic is never extrapolated onto a raised object.
+If fewer than half of the tested poses in a view meet the 2 px side residual
+and 3 degree tilt limits, keep rejected projections in evidence.json and
+use overhead scenarios for all views. Inspect pose_modes, projective_pass_count
+and issues. A null estimate means no unique result. CSV residuals in ticksN.csv
+are observed minus predicted in pixels along the ruler.
+
+On two bottle photos the same 15 manually marked 10 mm spans yielded mean
+absolute deviations of 0.0486 mm with RC.10 and 0.0183 mm with the local
+mapping. These marks were reference inputs for RC.10. Across 81 hypothetical
+focal ratios mean inter-view diameter disagreement rose from 0.0287 to
+0.0351 mm and length disagreement from 0.1858 to 0.2244 mm. No independent
+bottle measurements were available.

@@ -166,8 +166,10 @@ def evidence(paths):
             for name in expected:
                 verify(path.parent / name, r["output_sha256"][name])
             flags.append(r["warning"])
-        elif a in ("rangefit","selfcal"):
+        elif a in ("rangefit","selfcal","ruler"):
             names={f"map{i+1}.png" for i in range(len(o["views"]))}
+            if a=="ruler" or (a=="rangefit" and all("tick_mm" in v for v in o["views"])):
+                names.update(f"ticks{i+1}.csv" for i in range(len(o["views"])))
             if a=="rangefit":
                 names.add("profile.csv")
             if set(r["output_sha256"]) != names:

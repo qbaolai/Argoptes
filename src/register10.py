@@ -10,6 +10,7 @@ def register(m):
     @m.tool()
     def engineering_eyes(action: str, options: dict) -> dict:
         """Mechanical observations only. Read eyes_image(report,layer='map1' or 'sheet').
+        ruler: views:[{path,tick_mm,circular_holes?:true}]. Verify smallest spacing. In rangefit replace references in every view with tick_mm for conditional ruler pose.
         rangefit: supported:true, frontoparallel:true, shared_lens_and_barrel:true, views:[{path,references:[{a,b,mm},...],ruler_height_mm,sides,ends?}] as cylinder. focal_ratios?:[0.45,3] over long side. Scenario bounds only when estimate null.
         selfcal: shared_camera:true, views:[{path,charuco:{} OR stations:[[u,v,u2,v2,mm],...],width_mm OR anchors:[[u,v,X,Y],...],checks, object?:pixels,points?:{id:pixel}}]. Static scene. shape?:{kind:box|cone|sphere|barrel,origin_mm:[x,y],dimensions_mm:[L,W,H]|[R,H]|[R],yaw_rad?}. landmarks?:{id:xyz},constraints?:[{kind:parallel|perpendicular|concentric|symmetry,ids:[a,b,c,d],sigma}]. See GUIDE.
         cylinder: views:[{path,camera}], supported:true, sides:[left,right] each 3+ [x,y] on straight circular barrel silhouettes. Board anchors and checks as fit2d. Optional ends:[{line:[[x,y],[x,y]],radius_mm},...] two opposite projected rim tangent lines. Without camera use sensitivity:{references,camera_heights_mm,ruler_height_mm} only as hypotheses. Read map1 and review flags.

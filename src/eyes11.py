@@ -675,6 +675,7 @@ from fit2d import fit2d
 from bundle import bundle
 from cylinder import cylinder
 from rangefit import rangefit
+from graduations import ruler
 from selfcal import selfcal
 
 ACTIONS = {
@@ -683,6 +684,7 @@ ACTIONS = {
     "bundle": bundle,
     "cylinder": cylinder,
     "rangefit": rangefit,
+    "ruler": ruler,
     "selfcal": selfcal,
     "video": video_extract,
     "axis": measure_axis,
