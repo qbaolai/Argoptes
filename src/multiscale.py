@@ -5,7 +5,7 @@ import numpy as np
 from eyes10 import check, inside, points, transform
 
 
-def board_map(im, settings):
+def board_observations(im, settings):
     ar = cv.aruco
     size = settings.get("size", [7, 10])
     pitch, marker = (
@@ -30,6 +30,11 @@ def board_map(im, settings):
     xy = board.getChessboardCorners()[ids, :2].astype(float)
     hold = np.argsort(ids)[1::4]
     train = np.delete(np.arange(len(ids)), hold)
+    return ids, uv, xy, train, hold
+
+
+def board_map(im, settings):
+    ids, uv, xy, train, hold = board_observations(im, settings)
     H, mask = cv.findHomography(xy[train], uv[train], cv.RANSAC, 2.0)
     check(H is not None and mask.mean() >= 0.7, "Inconsistent board corners")
     used = train[mask.ravel() > 0]

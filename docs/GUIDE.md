@@ -198,3 +198,86 @@ See tests/verify_cylinder.py for executable inputs and independent projection te
 - [Criminisi, Reid and Zisserman, Single View Metrology](https://pages.cs.wisc.edu/~dyer/ai-qual/criminisi-iccv99.pdf) for reference planes and geometric ambiguity.
 - [Zhang, Flexible Camera Calibration by Viewing a Plane from Unknown Orientations](https://robots.stanford.edu/cs223b04/JeanYvesCalib/papers/zhan99.pdf) for calibrated planar targets.
 - [IEEE Transactions on Robotics, 2005, cylinder projection geometry](https://www-sop.inria.fr/members/Philippe.Martinet/publis/2005/tro05pierre.pdf) for the two silhouette planes. The contact solve and test protocol above are specific to Argoptes.
+
+## P1 camera distance and contact geometry (experimental)
+
+Both actions return review evidence in the original pixel coordinates. Use the
+CLI schema or eyes tool. Distance means the perpendicular distance in mm from
+the optical center to the support. A null estimate means the fit was withheld.
+The maps contain measurements or diagnostics. Orange denotes calibration
+segments, cyan denotes object samples and red marks rejected samples in
+rangefit or predicted positions in selfcal. Green circles mark held-out controls.
+Input observations and original source hashes are retained in evidence.json.
+
+### selfcal
+
+Set shared_camera=true and supply 1–16 views of the same resolution, orientation,
+lens and crop. Use multiple different tilts. Square pixels and a centered
+principal point are assumed. Set radial=true to estimate one shared radial
+coefficient k1 with adequate frame coverage. Keep object, reference and landmarks
+rigidly fixed relative to each other. World Z=0 is the support, negative Z
+extends toward the camera. Set reference_height_mm to the elevation of the
+marked surface above the support (default zero).
+
+Each view has path and one of these references.
+
+* charuco={} uses C01 by default. Every fourth detected corner in ID order
+  starting with the second is reserved for checks.
+* stations contains at least four [u1,v1,u2,v2,station_mm] rows at matching
+  positions along the two edges of a ruler of known width_mm. The edges are
+  Y=0 and Y=width_mm. Use long spans. Every fourth station starting with
+  the second is reserved after sorting.
+* anchors has six or more [u,v,X_mm,Y_mm] rows. checks has at least two
+  independent rows in the same format. Distribute controls across both axes.
+
+Optional shape has kind, origin_mm=[x,y], dimensions_mm and optional yaw_rad.
+These are initial guesses for a shared nonlinear fit. Each view supplies object
+as a list of pixel pairs. The input order depends on the shape.
+
+* box [L,W,H] uses four base corners in local order (0,0), (L,0), (L,W),
+  (0,W) then matching top corners. Origin is the first base corner.
+* sphere [R] uses at least six distributed silhouette points.
+* cone [R,H] uses the apex then at least five base rim samples. Axis is vertical.
+* barrel [R] uses six or more samples on both straight cylinder silhouettes.
+  Origin is a point on the projected axis in support coordinates. The returned
+  axis origin is the nearest point on that line to the world origin.
+
+Optional landmarks maps IDs to initial XYZ in mm. Each must appear in points
+as ID to pixel in at least two views. Each constraints entry has kind, four
+ids [a,b,c,d] and positive sigma. parallel uses the cross product of normalized
+AB and CD, perpendicular their dot product (dimensionless sigma). concentric
+matches midpoints of diameters AB and CD. symmetry reflects A onto B through
+the plane at C normal to CD (sigma in mm for the latter two).
+
+For centered normalized homography columns a,b, solve orthogonality and equal
+norm of inverse-intrinsic transformed columns for squared focal length.
+Initialize poses by PnP. Jointly minimize robust projection, tangency and
+constraint residuals. Check pixels never enter the objective. Reject maximum
+check error above 3 px, RMS above 2 px, unstable fits and poorly observed
+parameters. The local log-focal sensitivity projects the focal Jacobian column
+off the nuisance columns using a one-pixel noise floor. It cannot account for
+unmodeled lens distortion, print scale, warped paper or incorrect geometry.
+
+### rangefit
+
+For a supported circular barrel photographed nearly straight down, set
+supported=true and frontoparallel=true. Confirm shared_lens_and_barrel=true
+for multiple views. Each view needs path, ruler_height_mm, references
+(two or more {a,b,mm} segments on the ruler), sides (two arrays of 3–512
+silhouette pixels each), and optional ends as in cylinder. Use a substantially
+different magnification for each view without zooming or changing crop.
+The ruler and object may move between shots. Manually supplied correspondences
+are required except for automatic ChArUco controls in selfcal.
+
+The ruler gives scale s in px/mm. For focal length f in pixels and marking
+elevation h, support distance H=f/s+h. For each of 81 logarithmic focal samples
+the solver intersects silhouette tangent planes with the contact constraint.
+profile.csv records diameter, distance and optional end length per view.
+Fit the common diameter by inverse variance weighting. Noise combines one
+pixel with relative scale spread, a 0.3% floor and one pixel over the shortest
+segment. A score increase of 3.84 is a heuristic sensitivity cutoff. Boundary
+solutions, flagged silhouettes or inconsistent fits return the full sweep.
+Default focal_ratios=[0.45,3] multiplies the long image dimension. This is a
+chosen scenario range, never an observed distance or a confidence interval.
+A single scale cannot separate focal length and range. Verify against an
+independent physical measurement before using dimensions for manufacturing.

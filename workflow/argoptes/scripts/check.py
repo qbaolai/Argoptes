@@ -166,6 +166,14 @@ def evidence(paths):
             for name in expected:
                 verify(path.parent / name, r["output_sha256"][name])
             flags.append(r["warning"])
+        elif a in ("rangefit","selfcal"):
+            names={f"map{i+1}.png" for i in range(len(o["views"]))}
+            if a=="rangefit":
+                names.add("profile.csv")
+            if set(r["output_sha256"]) != names:
+                raise ValueError("Incomplete calibration evidence")
+            for name,h in r["output_sha256"].items():
+                verify(path.parent / name,h)
         elif a == "cylinder":
             if set(r["output_sha256"]) != {"map1.png", "cylinder.csv"}:
                 raise ValueError("Incomplete cylinder evidence")

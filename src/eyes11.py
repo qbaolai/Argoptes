@@ -674,12 +674,16 @@ from measure import measure
 from fit2d import fit2d
 from bundle import bundle
 from cylinder import cylinder
+from rangefit import rangefit
+from selfcal import selfcal
 
 ACTIONS = {
     "measure": measure,
     "fit2d": fit2d,
     "bundle": bundle,
     "cylinder": cylinder,
+    "rangefit": rangefit,
+    "selfcal": selfcal,
     "video": video_extract,
     "axis": measure_axis,
     "probe": probe,
