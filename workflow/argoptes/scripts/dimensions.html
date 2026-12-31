@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Argoptes · SolidCraft</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#193642;background:#eff3f5;font:15px/1.45 system-ui,sans-serif}
+header,main{margin:auto;max-width:1580px;padding:18px 3%;display:flex;gap:14px;align-items:center}
+header{background:#143541;color:white;max-width:none;flex-wrap:wrap}strong{letter-spacing:.05em}
+header strong{margin-right:auto}main{align-items:start}aside,article{background:white;border:1px solid #d8e1e5;border-radius:13px;padding:18px}
+aside{width:280px;flex-shrink:0;position:sticky;top:8px}article{flex:1;min-width:0}
+input,button,select{font:inherit;color:inherit;border:1px solid #bbcdd4;border-radius:7px;padding:8px 12px;background:white}
+button,select{cursor:pointer}button:hover{background:#e4f5f1}header select{color:#143541}#save{background:#75e1bc;color:#123c32;border:0;font-weight:650}
+nav{max-height:54vh;overflow:auto}nav button{display:flex;text-align:left;gap:9px;border:none;width:100%;align-items:center;margin:3px 0}
+small{font:13px monospace;color:#657d88}nav b{margin-left:auto;font-size:12px;color:#687e8a}nav .on{color:#09634f;background:#dcf6ed;font-weight:650}
+#search{width:100%;margin:14px 0}h1{font-size:23px;margin:0}p{margin:8px 0;color:#456271}h3{margin:0;font-size:15px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+figure{margin:16px 0 0;border:1px solid #d7e5e9;border-radius:9px;overflow:auto;background:radial-gradient(#d6e4e9 .7px,transparent .8px) 0 0/16px 16px,#fbfdff}
+figcaption{background:white;padding:8px 14px;color:#4f6873;font-size:13px;border-bottom:1px solid #d7e5e9}
+svg{display:block;min-width:780px;width:100%}.dim{cursor:pointer;color:#235573;outline:none}.dim text{font:15px Consolas,monospace;fill:currentColor}
+.dim.changed{color:#ad4d12}.dim:hover,.dim:focus,.dim.selected{color:#00745a}.dim:hover text,.dim:focus text,.dim.selected text{font-weight:bold}
+.dim:hover rect,.dim:focus rect,.dim.selected rect{fill:#c8f6e6}.dim:hover path,.dim.selected path{stroke-width:2}
+#editor{position:fixed;z-index:10;width:285px;background:#fff;padding:16px;border:2px solid #008269;box-shadow:0 10px 42px #092c3f35;border-radius:10px}
+#value{width:100%;margin:10px 0}#ok{color:white;background:#00765d}#error{color:#a63713}#delta button{margin:3px;font:13px monospace}
+#help{font-size:14px}#status{color:#a5e9d4}#changes{max-height:24vh;overflow:auto}button:disabled{opacity:.55}
+@media(max-width:820px){main{display:block}aside{width:100%;position:static;margin-bottom:10px}nav{display:flex;overflow:auto}nav button{white-space:nowrap}article{padding:10px}header{gap:8px}header strong{width:100%}}
+@media print{aside,header,#editor,.top button,#help{display:none}article,main{display:block;border:0;padding:0}figure{break-inside:avoid}svg{min-width:0}}
+</style>
+<header><strong id="brand"></strong><span id="status"></span><select id="lang" aria-label="Language"><option value="0">Tiếng Việt</option><option value="1">English</option></select><button id="save"></button></header>
+<main><aside><h3 id="parts"></h3><input id="search"><nav id="nav"></nav><hr style="border:1px solid #edf3f5">
+<div id="changes"><div id="delta"></div></div><button id="reset"></button></aside>
+<article><div class="top"><div><small id="code"></small><h1 id="part"></h1></div><div><button id="minus">−</button> <button id="fit">100%</button> <button id="plus">+</button></div></div>
+<p id="help"></p><div id="draw"></div><p id="note"></p><div id="references"></div><p id="warn" role="status"></p></article></main>
+<form id="editor" hidden><strong id="param"></strong><p id="nominal"></p><input type="text" inputmode="decimal" id="value" required autocomplete="off" aria-labelledby="param">
+<div id="error"></div><div class="top"><button type="submit" id="ok"></button><button type="button" id="cancel"></button><button type="button" id="revert">↺</button></div></form>
+<script>
+'use strict';
+const book=__BOOK__, base=book.parameters, parts=book.parts, $=id=>document.getElementById(id);
+const storage='argoptes:live:'+JSON.stringify([book.model,book.revision,base]);
+let values={...base}, index=book.initial||0, language=0, scale=1, active='', editing='';
+const tr=(vi,en)=>language?en:vi;
+const fmt=n=>Number(n.toFixed(6)).toString().replace('.',tr(',','.'));
+const keys=p=>[...new Set(p.views.flatMap(v=>v.dimensions.map(d=>d[0])))];
+const allowed=(k,v)=>Number.isFinite(v)&&(v>0||book.signed?.includes(k));
+const diff=()=>Object.fromEntries(Object.keys(base).filter(k=>values[k]!==base[k]).map(k=>[k,values[k]]));
+try{
+ const draft=JSON.parse(localStorage.getItem(storage)||'{}');
+ language=draft.language===1?1:0;
+ for(const k of Object.keys(base))if(allowed(k,draft.changes?.[k]))values[k]=draft.changes[k];
+}catch{}
+function persist(){
+ try{localStorage.setItem(storage,JSON.stringify({language,changes:diff()}))}
+ catch{$('warn').textContent=tr('Không lưu được bản nháp. Hãy xuất JSON.','Draft unavailable. Export JSON before closing.')}
+}
+function calc(x,p=values){
+ if(typeof x==='number')return x;
+ if(typeof x==='string')return p[x];
+ const [op,a,b]=x,l=calc(a,p),r=calc(b,p);
+ return op==='+'?l+r:op==='-'?l-r:op==='*'?l*r:l/r;
+}
+function geometry(v,p){
+ const xy=a=>a.map(x=>calc(x,p));
+ return {paths:v.paths.map(path=>path.map(xy)),circles:v.circles.map(([a,r])=>[xy(a),calc(r,p)]),
+ dims:v.dimensions.map(([k,axis,a,b])=>[k,axis,xy(a),xy(b)])};
+}
+function validate(p){
+ for(const part of parts)for(const v of part.views){
+  const g=geometry(v,p);
+  if(g.circles.some(([,r])=>!(r>0&&isFinite(r)))||g.paths.flat(2).some(x=>!isFinite(x)))return false;
+  for(const [k,axis,a,b] of g.dims){
+   let i=axis==='x'?0:1;
+   if(!a.concat(b).every(Number.isFinite)||Math.abs(Math.abs(a[i]-b[i])-Math.abs(p[k]))>1e-5)return false;
+  }
+ }
+ return true;
+}
+function svg(v){
+ const g=geometry(v,values), original=geometry(v,base);
+ const points=h=>h.paths.flat().concat(h.circles.flatMap(([[x,y],r])=>[[x-r,y-r],[x+r,y+r]]));
+ const all=points(g).concat(points(original)), xs=all.map(a=>a[0]),ys=all.map(a=>a[1]);
+ const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ const nx=g.dims.filter(d=>d[1]==='x').length,ny=g.dims.length-nx;
+ const left=240,top=210,sw=540,sh=205,step=26;
+ const sx=sw/Math.max(x1-x0,0.1),sy=sh/Math.max(y1-y0,0.1),unit=Math.min(sx,sy);
+ const X=x=>left+sw/2+(x-(x0+x1)/2)*(g.circles.length?unit:sx);
+ const Y=y=>top+sh/2-(y-(y0+y1)/2)*(g.circles.length?unit:sy);
+ const pt=([x,y])=>[X(x),Y(y)];
+ let w=left+sw+60+step*ny,h=top+sh+65+step*nx;
+ let out='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+h+'" style="width:'+scale*100+'%;min-width:'+Math.round(w*scale*.91)+'px">';
+ const outline=(geom,color,fill,dash)=>'<g stroke="'+color+'" stroke-width="2" fill="'+fill+'" stroke-dasharray="'+dash+'">'+geom.paths.map(a=>'<polygon points="'+a.map(pt).join(' ')+'"/>').join('')+geom.circles.map(([a,r])=>'<circle cx="'+X(a[0])+'" cy="'+Y(a[1])+'" r="'+unit*r+'"/>').join('')+'</g>';
+ out+=outline(g,'#0a594e','#ccece3','none');
+ if(JSON.stringify(g)!==JSON.stringify(original))out+=outline(original,'#889da7','none','5 5');
+ let ix=0,iy=0;
+ const sorted=g.dims.slice().sort((a,b)=>Math.abs(values[a[0]])-Math.abs(values[b[0]]));
+ for(const [k,axis,a,b] of sorted){
+  const hor=axis==='x',cross=hor?top+sh+32+step*ix++:left+sw+32+step*iy++;
+  const xy=(l,c)=>hor?[l,c]:[c,l],pos=p=>hor?X(p[0]):Y(p[1]),perp=p=>hor?Y(p[1]):X(p[0]);
+  const clip=l=>hor?Math.max(left-23,Math.min(left+sw+24,l)):Math.max(top-18,Math.min(top+sh+18,l));
+  const A=clip(pos(a)),B=clip(pos(b)),from=Math.min(A,B),to=Math.max(A,B);
+  const broken=A!==pos(a)||B!==pos(b);
+  const label=k+'  '+fmt(values[k]);
+  const group=hor?'translate(12,'+cross+')':'translate('+cross+',10) rotate(90)';
+  const path=(u,v)=>'M'+u+' L'+v+' ';
+  let lines=path(xy(A,hor?Math.max(top-10,Math.min(top+sh+10,perp(a))):Math.max(left-10,Math.min(left+sw+10,perp(a)))),xy(A,cross+5))+path(xy(B,hor?Math.max(top-10,Math.min(top+sh+10,perp(b))):Math.max(left-10,Math.min(left+sw+10,perp(b)))),xy(B,cross+5))+path(xy(from,cross),xy(to,cross));
+  out+='<g tabindex="0" role="button" data-key="'+k+'" aria-label="'+label+' mm" class="dim '+(values[k]!==base[k]?'changed ':'')+(active===k?'selected':'')+'">';
+  const connector=path(xy(hor?218:192,cross),xy(from,cross));
+  out+='<path d="'+connector+'" stroke="currentColor" stroke-dasharray="3 4" opacity=".42"/>';
+  out+='<path d="'+lines+'" stroke="transparent" stroke-width="12" fill="none"/><path d="'+lines+'" stroke="currentColor" fill="none"/>';
+  for(const [x,s] of [[from,1],[to,-1]]){
+   const tip=x+s*(to-from<16?-6:6);
+   out+='<polygon fill="currentColor" points="'+[xy(x,cross),xy(tip,cross-2.4),xy(tip,cross+2.4)].join(' ')+'"/>';
+  }
+  out+='<g transform="'+group+'"><rect x="-4" y="-11" rx="4" width="'+(hor?205:180)+'" height="23" fill="#eef5f8"/><text y="5">'+label+(broken?' ↯':'')+'</text></g></g>';
+ }
+ return out+'</svg>';
+}
+function paint(){
+ const el=$('draw'),part=parts[index];
+ const offsets=[...el.children].map(e=>e.scrollLeft);el.replaceChildren();
+ part.views.forEach((view,i)=>{
+  const figure=document.createElement('figure'),cap=document.createElement('figcaption');
+  cap.textContent=view.name[language]+'   /   mm';figure.append(cap);
+  figure.insertAdjacentHTML('beforeend',svg(view));el.append(figure);figure.scrollLeft=offsets[i]||0;
+ });
+}
+function nav(){
+ const term=$('search').value.toLowerCase().trim();
+ $('nav').replaceChildren();
+ parts.forEach((p,i)=>{
+  const ks=keys(p),match=ks.find(k=>k.toLowerCase().includes(term));
+  if(![p.id,...p.name,...ks].join(' ').toLowerCase().includes(term))return;
+  const btn=document.createElement('button');btn.className=i===index?'on':'';
+  const id=document.createElement('small');id.textContent=String(i+1).padStart(2,'0');
+  const n=document.createElement('b');n.textContent=ks.length;
+  btn.append(id,p.name[language],n);
+  btn.onclick=()=>{go(i,term&&match||'');if(term&&match)openEdit(match,btn)};$('nav').append(btn);
+ });
+}
+function go(i,k=''){
+ closeEdit();active=k;index=i;$('draw').replaceChildren();render();
+}
+function render(){
+ document.documentElement.lang=tr('vi','en');$('lang').value=language;
+ $('brand').textContent=book.model+'  /  '+book.revision+'   ·   '+tr('Bản vẽ tham số','Parametric drawings');
+ $('parts').textContent=tr('Chi tiết','Components')+' · '+parts.length;
+ $('search').placeholder=tr('Tên chi tiết hoặc tham số','Component or parameter');
+ $('part').textContent=parts[index].name[language];$('code').textContent=parts[index].id+'   /   '+keys(parts[index]).length+' '+tr('tham số','parameters');
+ $('help').textContent=tr('Bấm đường kích thước hoặc tên để sửa. Enter để lưu, Esc để hủy. Nét đứt là hình gốc.','Click a dimension line or name to edit. Enter saves, Esc cancels. Dashes show the original.');
+ $('note').textContent=tr('Sơ đồ không theo tỷ lệ. ↯ chỉ khoảng đến gốc đã thu ngắn. Số liệu tính bằng mm. Trang này cập nhật hình 2D. Xuất JSON gửi lại để dựng và kiểm tra tệp CAD.','Schematic, not to scale. ↯ marks a shortened datum distance. Values in mm. This page updates the 2D profiles. Send the JSON to rebuild and verify CAD.');
+ $('save').textContent=tr('Xuất thay đổi JSON','Export changes JSON');$('reset').textContent=tr('Khôi phục tất cả','Reset all');
+ const delta=diff(),count=Object.keys(delta).length;
+ $('status').textContent=count+' / '+Object.keys(base).length+' '+tr('đã sửa','changed');
+ $('save').disabled=$('reset').disabled=!count;
+ $('delta').replaceChildren();
+ for(const [k,v] of Object.entries(delta)){
+  let b=document.createElement('button');b.textContent=k+' → '+fmt(v);
+  b.onclick=()=>go(parts.findIndex(p=>keys(p).includes(k)),k);$('delta').append(b);
+ }
+ nav();paint();
+ const refs=$('references');refs.replaceChildren();
+ for(const [title,src] of book.references||[]){
+  const details=document.createElement('details'),cap=document.createElement('summary'),image=new Image();
+  cap.textContent=title[language];cap.style.cursor='pointer';image.alt=cap.textContent;
+  image.src='data:image/png;base64,'+src;image.style.width='100%';image.style.cursor='zoom-in';
+  image.onclick=()=>{const d=document.createElement('dialog');d.style.cssText='max-width:96vw;overflow:auto';const im=new Image();im.src=image.src;im.style.cssText='max-width:175vw;cursor:zoom-out';d.append(im);d.onclick=()=>d.close();d.onclose=()=>d.remove();document.body.append(d);d.showModal()};
+  details.append(cap,image);refs.append(details);
+ }
+
+}
+function closeEdit(){const open=editing;editing='';$('editor').hidden=true;if(open)paint()}
+function openEdit(k,node){
+ const box=node.getBoundingClientRect();if(editing)closeEdit();active=editing=k;
+ for(const el of document.querySelectorAll('.dim'))el.classList.toggle('selected',el.dataset.key===k);
+ $('editor').hidden=false;$('param').textContent=k;
+ $('nominal').textContent=tr('Ban đầu','Original')+' · '+fmt(base[k])+' mm';
+ $('ok').textContent=tr('Áp dụng','Apply');$('cancel').textContent=tr('Hủy','Cancel');$('revert').title=tr('Giá trị gốc','Original value');
+ $('value').value=fmt(values[k]);$('error').textContent='';
+ $('editor').style.left=Math.max(6,Math.min(innerWidth-295,box.left))+'px';
+ $('editor').style.top=Math.max(6,Math.min(innerHeight-255,box.bottom+5))+'px';
+ $('value').focus();$('value').select();
+}
+$('value').oninput=()=>{
+ const raw=$('value').value.trim().replace(',','.'),next=Number(raw);
+ const prior=values,trial={...prior,[editing]:next};
+ $('error').textContent='';
+ if(/^-?(?:\d+\.?\d*|\.\d+)$/.test(raw)&&allowed(editing,next)&&validate(trial))values=trial;
+ try{paint()}finally{values=prior}
+};
+$('editor').onsubmit=e=>{
+ e.preventDefault();
+ const s=$('value').value.trim().replace(',','.'),v=Number(s),p={...values,[editing]:v};
+ if(!/^-?(?:\d+\.?\d*|\.\d+)$/.test(s)||s.split('.')[1]?.length>6||!allowed(editing,v)||!validate(p)){
+  $('error').textContent=tr('Kiểm tra giá trị và các kích thước liên quan.','Check this value and related dimensions.');return
+ }
+ values=p;closeEdit();persist();render();
+};
+$('cancel').onclick=closeEdit;$('revert').onclick=()=>{$('value').value=fmt(base[editing]);$('editor').requestSubmit()};
+document.onkeydown=e=>{if(e.key==='Escape')closeEdit()};
+$('draw').onclick=e=>{const d=e.target.closest('[data-key]');if(d)openEdit(d.dataset.key,d.querySelector('rect'));else closeEdit()};
+$('draw').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}};
+$('lang').onchange=()=>{closeEdit();language=Number($('lang').value);persist();render()};
+$('search').oninput=nav;
+$('reset').onclick=()=>{if(confirm(tr('Bỏ tất cả thay đổi?','Discard all changes?'))){values={...base};closeEdit();persist();render()}};
+$('save').onclick=()=>{
+ const a=document.createElement('a'),data={model:book.model,revision:book.revision,unit:'mm',changes:diff()};
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+ a.download=book.model+'-'+book.revision+'-changes.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+for(const id of ['plus','minus','fit'])$(id).onclick=()=>{scale=id==='fit'?1:Math.min(3,Math.max(.5,scale+(id==='plus'?.25:-.25)));$('fit').textContent=Math.round(scale*100)+'%';paint()};
+if(!validate(values))values={...base};
+if(!validate(base))throw Error('Inconsistent dimension geometry');
+render();
+</script></html>
