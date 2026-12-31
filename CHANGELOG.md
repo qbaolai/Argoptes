@@ -1,3 +1,11 @@
+# 1.0.0-rc.9 · Local validation candidate
+
+- RC.6 adds subpixel edge profiles and robust gap, circle and ellipse fitting with residual exports.
+- RC.7 back-projects fitted endpoints onto known parallel planes using a calibrated lens, board anchors and separate checks.
+- RC.8 jointly refines rigid camera poses and shared points. Rejected tracks and holdout regressions remain visible.
+- RC.9 compares CAD revisions against baseline, selects on fitting views and checks that choice on reserved views. No automatic CAD edits.
+- Not a stable release. In one caliper photo, edge refinement increased the absolute discrepancy from 0.20 to 0.26 mm. See docs/GUIDE.md.
+
 # 1.0.0-rc.5 · Measurement evidence
 
 - Export annotated point pairs, a scale reference and CSV from CLI and MCP.

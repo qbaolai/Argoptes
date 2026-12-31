@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory(prefix="Argoptes QA ") as tmp, contextlib.chdir
         assert p.returncode == 0, p.stderr
         return json.loads(p.stdout)
 
-    assert set(cli("--schema")["actions"]) == set("survey candidates target plane spatial video axis meridian solid probe network audit inspect measure gauge cloud dense".split())
+    assert set(cli("--schema")["actions"]) == set("survey candidates target plane spatial video axis meridian solid probe network audit inspect bundle fit2d measure gauge cloud dense".split())
     sample = str(root / "assets/argoptes.png")
     o = {"views": [{"path": sample}]}
     reports = []
@@ -37,6 +37,16 @@ with tempfile.TemporaryDirectory(prefix="Argoptes QA ") as tmp, contextlib.chdir
     assert measured["rows"][0]["estimate_mm"] == 5
     assert Path(measured["maps"][0]).is_file() and Path(measured["csv"]).is_file()
     reports.append(measured["report"])
+    import cv2 as cv
+    import numpy as np
+    img=np.zeros((150,300),np.uint8)
+    img[:,80:180]=225
+    cv.imencode(".png",img)[1].tofile("edge.png")
+    fitted=cli("fit2d","-",o=dict(views=[dict(path=str(Path("edge.png").resolve()))],
+        reference=dict(a=[5,10],b=[205,10],mm=100),
+        features=[dict(id="Width",a=[78,60],b=[181,60])]))
+    assert abs(fitted["rows"][0]["estimate_mm"]-50)<.02
+    reports.append(fitted["report"])
     qa = subprocess.run(
         [sys.executable, check, "evidence", *reports], capture_output=True
     )

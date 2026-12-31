@@ -1,3 +1,5 @@
+**Local candidate 1.0.0-rc.9** · [Fitting, height correction, multi-view refinement and audit](docs/GUIDE.md#rc6rc9-validation-candidate). The download links below refer to the preceding public RC.5.
+
 <img src="assets/argoptes.png" width="84" alt="Argoptes third eye">
 
 # Argoptes

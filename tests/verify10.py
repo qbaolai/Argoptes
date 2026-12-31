@@ -48,6 +48,14 @@ with tempfile.TemporaryDirectory(dir=ROOT.parent) as temp:
     assert abs(res["lengths"][0]["mm"] - 50) < 0.001 and not res["issues"], res
     assert len(spatial(dict(views=Vs[::2]), temp)["rejected"]) == 2
     fail(lambda: spatial(dict(views=Vs[:1] * 2), temp))
+    from bundle import bundle
+    rigid = [dict(v,state="closed") for v in Vs[:2]]
+    rigid[1] = dict(rigid[1],points={**rigid[1]["points"],"B":[304.2,364]})
+    refined = bundle(dict(o,views=rigid),temp)
+    assert abs(refined["candidate_dimensions"]["lengths"][0]["mm"]-50)<.3
+    assert len(refined["views"])==2
+    fail(lambda:bundle(dict(o,views=[rigid[0],dict(rigid[1],state="open")]),temp))
+    fail(lambda:bundle(dict(o,views=[rigid[0],dict(rigid[1],checks=[])]),temp))
     Vs[1]["checks"][0][0] += 10
     fail(lambda: spatial(o, temp))
     pts = {str(k): [400 + 100 * np.cos(k), 300 + 100 * np.sin(k)] for k in range(6)}

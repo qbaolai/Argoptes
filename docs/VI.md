@@ -1,3 +1,5 @@
+**Bản thử nghiệm cục bộ RC.9** · Xem [hướng dẫn](GUIDE.md#rc6rc9-validation-candidate). Liên kết tải công khai dưới đây dành cho RC.5. Phép đo mỏ thước sau tinh chỉnh lệch 0,26 mm so với màn hình, tăng từ 0,20 mm. Chưa đạt điều kiện Stable.
+
 # Mình dùng Argoptes với AI như thế nào?
 
 ## Tự kiểm tra phép đo

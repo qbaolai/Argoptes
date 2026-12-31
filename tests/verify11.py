@@ -133,6 +133,14 @@ with tempfile.TemporaryDirectory(dir=e.ROOT) as tmp:
     )
     opt = dict(versions=[stl(9), stl(10), stl(8)], views=[v])
     h = run("audit", opt)["rows"][0]["history"]
+    assert run("audit",opt)["review"]["selected_revision"] is None
+    mixed = dict(opt,views=[dict(v,holdout=False),dict(v,path=views[1]["path"])],max_p95_px=2)
+    verdict = run("audit",mixed)["review"]
+    assert verdict["selected_revision"]==1 and verdict["status"]=="projection_checks_passed",verdict
+    mixed["views"][1]["outline"]=[[110,70],[290,70],[290,170],[110,170]]
+    verdict=run("audit",mixed)["review"]
+    assert verdict["selected_revision"]==1 and "Holdout regression" in verdict["reasons"]
+    assert h[1]["offsets_px"]["L"]==[0,0]
     print("Audit", [x["iou"] for x in h])
     assert h[1]["iou"] == 1 and h[2]["regressed"] == ["L", "outline"]
     reject(lambda: run("audit", dict(opt, views=[dict(v, pose=None)])))

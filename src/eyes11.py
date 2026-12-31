@@ -33,6 +33,7 @@ def overlay(out, i, img):
 
 
 def compare(o, out):
+    from revision import review
     versions = o["versions"]
     check(1 <= len(versions) <= 12, "Provide baseline then revisions")
     models = [mesh(p) for p in versions]
@@ -105,9 +106,14 @@ def compare(o, out):
             yy, xx = np.unravel_index(np.argmax(worst), shape)
             metrics["peak_canvas"] = [float(xx / s), float(yy / s)]
             metrics["peak_px"] = float(worst[yy, xx] / s)
+            metrics["excess_px2"] = float(((m>truth)*valid).sum()/s**2)
+            metrics["missing_px2"] = float(((m<truth)*valid).sum()/s**2)
+            metrics["offsets_px"] = {}
             feats = {}
             for f in v.get("features", []):
                 uv = project(np.array([f["xyz"][j]], float) - center, P)[0]
+                check(f["id"] not in feats and np.shape(f["uv"])==(2,) and np.shape(f["xyz"])==(len(models),3),"Check feature IDs and coordinates")
+                metrics["offsets_px"][f["id"]] = (uv - f["uv"]).tolist()
                 feats[f["id"]] = float(np.linalg.norm(uv - f["uv"]))
             metrics["landmarks_px"] = feats
             if history:
@@ -146,6 +152,7 @@ def compare(o, out):
     return dict(
         rows=rows,
         center=center.tolist(),
+        review=review(rows,o),
         warnings=warnings,
         units="canvas px; red excess, blue missing, white observed, green CAD",
         revisions=[digest(p) for p in versions],
@@ -664,9 +671,13 @@ def dense(o, out):
 
 
 from measure import measure
+from fit2d import fit2d
+from bundle import bundle
 
 ACTIONS = {
     "measure": measure,
+    "fit2d": fit2d,
+    "bundle": bundle,
     "video": video_extract,
     "axis": measure_axis,
     "probe": probe,

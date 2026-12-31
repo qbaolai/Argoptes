@@ -52,3 +52,5 @@ Use engineering_eyes probe for subpixel corners, orthogonal line families (2 or 
 Optional candidate_views maps pose names to {sd_mm:{feature:expected_sd},scale_fraction:0.01}. ranked_views compares trace reduction with correlated scale error inside each new pose. This is a forecast, not a camera pose detector.
 
 For near-frontal coplanar point distances use engineering_eyes measure or CLI measure with a known reference and named segments. Add its report to the delivery plan. For physical measurements, retain and deliver the actual annotated measurement images for user review, even for measurement-only work. Follow the measurement evidence section in DELIVERY.md.
+
+For RC.9 and later, use fit2d for seeded local profiles when a relevant parallel pair or rim is visible. Preserve manual estimates and regressions. Use known height only with independent board checks. Keep articulated states separate in bundle and review holdout results from audit. See docs/GUIDE.md in the application. Check --schema first for legacy installations.

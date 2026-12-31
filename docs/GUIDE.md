@@ -126,3 +126,38 @@ Run `Argoptes.exe measure pair.json` or call `engineering_eyes` with action `mea
 Coordinates start at the top left of the decoded image, x right and y down. Supply 1–24 named pairs. Use short unique IDs starting with a letter (ASCII letters, digits, underscore and hyphen). The optional CAD value gives a signed difference. Gold marks the reference, cyan the measured pair. Distance in mm equals pixel distance times reference mm divided by reference pixels. No perspective correction or independent uncertainty estimate is applied.
 
 Open map1.png through mapN.png beside evidence.json or request layer map1 through mapN with eyes_image. The sheet previews the first pair. points.csv contains source coordinates and results. Add the measure report to the delivery plan alongside survey, inspect and audit. The checker verifies saved hashes and returns review for single-scale estimates. Keep the original image and review every point before accepting a dimension.
+
+## RC.6–RC.9 validation candidate
+
+### Subpixel edge fitting
+
+Run `Argoptes.exe fit2d fit.json` or pass these options to MCP engineering_eyes with action fit2d. Supply decoded pixel coordinates for your image.
+
+```json
+{"views":[{"path":"D:/photos/part.png"}],
+ "reference":{"a":[10,10],"b":[210,10],"mm":100},
+ "point_sd_px":0.5, "scale_sd_fraction":0.002,
+ "features":[{"id":"Width","kind":"gap","a":[80,100],"b":[220,100],"span_px":32,"search_px":5,"cad_mm":70},
+             {"id":"Hole","kind":"circle","a":[103,250],"b":[197,250]},
+             {"id":"Rim","kind":"ellipse","a":[93,370],"b":[207,370],"minor_px":64}]}
+```
+
+For parallel edges, seed a perpendicular segment. For a circle or ellipse, mark opposite ends of a diameter or the major axis. minor_px is the full minor axis length. Use search radii from 2 to 32 px. Inspect mapN, points.csv and residuals.csv before accepting results. The first map is the sheet. Cyan shows measured endpoints, blue the fitted curve and red rejected samples. Bright glare or a second stronger edge inside a search strip can bias results. The ellipse output is the mapped image major chord, not a recovered physical maximum diameter.
+
+Conditional SD uses the larger of the assumed point SD (default 0.5 px) and retained fit RMS, plus scale uncertainty (default zero fractional uncertainty) and reference endpoint noise for simple scaling. It excludes lens, pose, height and systematic errors. Do not infer accuracy from displayed digits.
+
+### Known height
+
+Replace reference with top-level anchors and checks, each row [u,v,X_mm,Y_mm]. Provide at least six spread board points and two separate checks. Set views[0].camera to a lens JSON containing size [width,height], K and distortion. Set height_mm on each feature, positive from the board towards the camera. Default limit_px is 1.5. Orange crosses mark controls and purple crosses mark checks. The working surface must be parallel to the board. Fitting is in image space, so strongly converging edges require rectification first. Board flatness and print size require external checks.
+
+### Rigid refinement
+
+Run bundle with the spatial inputs described by --schema. Use 2–10 distinct calibrated views with noncoplanar pose anchors, separate checks, shared point IDs, the same nonempty state string and optional per-view sd_px (default 1). Fixed intrinsics, robust joint pose and point adjustment, at most 60 accepted tracks. Compare baseline with candidate_dimensions and inspect each mapN. Never merge moving parts across states. A matching label alone cannot establish rigidity. A review result must be investigated before use.
+
+### CAD revision review
+
+Run audit with consecutive STL versions in the same coordinate frame and optional positive max_p95_px in canvas pixels. The report records signed landmark offsets (CAD minus observed), excess and missing area in canvas pixels squared, and changes from the first revision. Among revisions without fitting-view regressions, review.selected_revision minimizes average fitting-view contour error. Holdouts cannot change the choice. Use an independently established pose and reserve the holdout until the choice is frozen. Reusing a holdout for tuning invalidates it. Missing holdouts, missing limits, excess P95 or holdout regression require review. A pass covers supplied projections only. CAD edits, interference checks and physical validation remain separate.
+
+### Validation limits
+
+On 24 deterministic noisy simulated widths, mean absolute error went from 0.868 mm for the seed coordinates to 0.034 mm after fitting (P95 0.109 mm). The tilted lens tests exercise exact projected points, not real camera calibration. On the single RC.5 jaw example with the same 427 px board scale, the display read 24.03 mm, the manual estimate was 23.83 mm and the fitted estimate was 23.77 mm. The increased discrepancy blocks promotion to stable. Do not extrapolate these results to other objects.

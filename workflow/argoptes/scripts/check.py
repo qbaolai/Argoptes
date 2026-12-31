@@ -144,6 +144,7 @@ def evidence(paths):
         elif a == "audit":
             for p, h in zip(o["versions"], r["revisions"], strict=True):
                 verify(p, h)
+            flags.extend(r.get("review",{}).get("reasons",[]))
             if not any(v.get("holdout") for v in o["views"]):
                 flags.append("No independent view")
             for view in r["rows"]:
@@ -155,15 +156,20 @@ def evidence(paths):
                             "Regression view %s revision %s %s"
                             % (view["id"], rev["revision"], rev["regressed"])
                         )
-        elif a == "measure":
+        elif a in ("measure","fit2d"):
             expected = {"survey.jpg", "points.csv"} | {
-                f"map{i+1}.png" for i in range(len(o["segments"]))
+                f"map{i+1}.png" for i in range(len(o["segments" if a=="measure" else "features"]))
             }
+            if a=="fit2d": expected.add("residuals.csv")
             if set(r["output_sha256"]) != expected:
                 raise ValueError("Incomplete measurement evidence")
             for name in expected:
                 verify(path.parent / name, r["output_sha256"][name])
             flags.append(r["warning"])
+        elif a == "bundle":
+            for i in range(len(o["views"])):
+                if not (path.parent / f"map{i+1}.png").is_file():
+                    raise ValueError("Missing bundle overlay")
         elif a == "inspect":
             for k, g in r["coverage"].items():
                 if g["max_ray_angle_deg"] < 12:
