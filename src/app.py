@@ -2,7 +2,10 @@ import sys, os, time, json, math, threading, queue, socket, secrets, subprocess
 from pathlib import Path
 from locations import DATA as D
 
-addr = ("127.0.0.1", 48973)
+port = int(os.environ.get("ARGOPTES_TEST_PORT", "48973"))
+if not 1024 <= port <= 65535:
+    raise ValueError("Invalid test port")
+addr = ("127.0.0.1", port)
 key = D / ".session"
 
 
@@ -181,24 +184,9 @@ class App:
         self.height = tk.StringVar(value="")
         self.length = tk.StringVar(value="10")
         self.name = tk.StringVar()
-        studio8.setup(self)
-        self.c.bind("<Configure>", lambda e: self.draw())
-        self.c.bind("<Button-1>", self.click)
-        self.c.bind("<MouseWheel>", self.wheel)
-        self.c.bind("<Button-3>", lambda e: self.fit())
-        r.bind("<Escape>", lambda e: self.run(self.mode))
-        r.protocol("WM_DELETE_WINDOW", self.close)
         panel4.setup(self)
-        menu = r.nametowidget(str(r["menu"]))
-        sm = tk.Menu(menu, tearoff=0)
-        menu.add_cascade(label="Ruler", menu=sm)
-        for text, key in [
-            ("Scan full image", "scan5"),
-            ("Select ruler region", "region5"),
-            ("Confirm 10 mm spacing", "accept"),
-            ("Export rectified image", "rectify5"),
-        ]:
-            sm.add_command(label=text, command=lambda k=key: self.run(k))
+        studio8.setup(self)
+        r.protocol("WM_DELETE_WINDOW", self.close)
 
     def close(self):
         self.stop()
@@ -260,7 +248,7 @@ class App:
                 z = self.state()
             return z
         except Exception as e:
-            self.tip.set(str(e))
+            self.ui.problem(str(e))
             return {"error": str(e)}
 
     def fit(self):
@@ -271,8 +259,14 @@ class App:
     def wheel(self, e):
         if self.im is None or self.cam is not None:
             return
-        self.focus = ((e.x - self.dx) / self.s, (e.y - self.dy) / self.s)
-        self.zoom = max(1, min(16, self.zoom * (1.5 if e.delta > 0 else 1 / 1.5)))
+        old = self.zoom
+        self.zoom = max(1, min(16, old * (1.5 if e.delta > 0 else 1 / 1.5)))
+        self.focus = (
+            (e.x - self.dx + (self.c.winfo_width() / 2 - e.x) * old / self.zoom)
+            / self.s,
+            (e.y - self.dy + (self.c.winfo_height() / 2 - e.y) * old / self.zoom)
+            / self.s,
+        )
         self.draw()
 
     def click(self, e):
@@ -281,6 +275,9 @@ class App:
         p = [(e.x - self.dx) / self.s, (e.y - self.dy) / self.s]
         if not (0 <= p[0] < self.im.shape[1] and 0 <= p[1] < self.im.shape[0]):
             return
+        if not self.ui.validate():
+            return
+        self.c.focus_set()
         self.clicks.append(p)
         if len(self.clicks) == dict(plane=4, multi=self.count).get(self.mode, 2):
             pts, self.clicks = self.clicks, []
@@ -308,9 +305,9 @@ class App:
         self.rows = []
         self.clicks = []
         self.mode = "calibrate"
-        self.tip.set("Pick two ticks at the entered spacing (default 10 mm).")
+        self.tip.set("")
 
-    def overlay(self):
+    def overlay(self, display=False):
         im = self.im.copy()
         panel4.annotate(self, im)
 
@@ -319,7 +316,8 @@ class App:
             cv2.line(im, a, b, col, max(1, im.shape[1] // 800))
             for v in (a, b):
                 cv2.circle(im, v, max(4, im.shape[1] // 250), col, 2)
-            cv2.putText(im, t, (a[0], max(20, a[1] - 10)), 0, 0.65, col, 2)
+            if not display or t.endswith("?"):
+                cv2.putText(im, t, (a[0], max(20, a[1] - 10)), 0, 0.65, col, 2)
 
         if self.ref and self.ref["method"] == "plane":
             cv2.polylines(im, [np.int32(self.ref["marks"])], True, (190, 235, 65), 3)
@@ -352,9 +350,7 @@ class App:
         if min(W, H) < 2:
             return
         self.s = min(W / w, H / h) * self.zoom
-        self.status.config(
-            text=f"{w} × {h} px     /     {self.s * 100:.0f}%     /     {self.mode.upper()}     /     {len(self.rows)} measurements"
-        )
+        self.ui.sync()
         fx, fy = self.focus or (w / 2, h / 2)
 
         def offset(L, d, f):
@@ -362,14 +358,15 @@ class App:
 
         self.dx, self.dy = offset(W, w * self.s, fx), offset(H, h * self.s, fy)
         im = cv2.warpAffine(
-            self.overlay(),
+            self.overlay(display=True),
             np.array([[self.s, 0, self.dx], [0, self.s, self.dy]]),
             (W, H),
-            borderValue=(25, 17, 10),
+            borderValue=(57, 43, 32),
         )
         self.photo = ImageTk.PhotoImage(Image.fromarray(im[:, :, ::-1]))
         self.c.delete("all")
         self.c.create_image(0, 0, anchor="nw", image=self.photo)
+        studio8.markers(self)
         for j, pin in enumerate(
             self.book["views"].get(self.active, {}).get("pins", []), 1
         ):
@@ -393,9 +390,7 @@ class App:
             (
                 "Plane • 4 corners"
                 if self.ref and self.ref["method"] == "plane"
-                else f"{self.ref['px_mm']:.3f} px/mm"
-                if self.ref
-                else "Uncalibrated"
+                else f"{self.ref['px_mm']:.3f} px/mm" if self.ref else "Uncalibrated"
             )
             + "\n"
             + "\n".join(
@@ -484,7 +479,12 @@ class App:
             self.length.set(str(mm))
             if height_mm:
                 self.height.set(str(height_mm))
-        if k == "show":
+        if k == "language":
+            if label not in ("vi", "en"):
+                raise ValueError("Choose vi or en")
+            if self.ui.vi != (label == "vi"):
+                self.ui.change_language()
+        elif k == "show":
             self.r.deiconify()
             self.r.lift()
         elif k == "hide":
@@ -658,13 +658,15 @@ class App:
                     newref = (
                         plane(points, mm, float(str(height_mm).replace(",", ".")))
                         if k == "plane"
-                        else reference(points, mm)
-                        if k == "multi"
-                        else dict(
-                            points=points,
-                            mm=mm,
-                            px_mm=math.dist(a, b) / mm,
-                            method="ticks" if label == "ticks" else "manual",
+                        else (
+                            reference(points, mm)
+                            if k == "multi"
+                            else dict(
+                                points=points,
+                                mm=mm,
+                                px_mm=math.dist(a, b) / mm,
+                                method="ticks" if label == "ticks" else "manual",
+                            )
                         )
                     )
                     rows = [
@@ -774,6 +776,8 @@ class App:
             reference=self.ref,
             measurements=self.rows,
             instruction=self.tip.get(),
+            language="vi" if self.ui.vi else "en",
+            display_hint=studio8.friendly(self.tip.get(), self.ui.vi),
             limits="multi=axial projection, plane=rectified plane, others=uniform scale. Lens corrected only when lens is set. No automatic depth correction. Fit residuals are not physical uncertainty.",
         )
 

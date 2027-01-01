@@ -12,49 +12,15 @@ def setup(a):
     a.last4 = {}
     a.lastCheck = 0
     a.cad = None
-    menu = tk.Menu(a.r)
-    a.r.config(menu=menu)
-
-    def group(title, items):
-        m = tk.Menu(menu, tearoff=0)
-        menu.add_cascade(label=title, menu=m)
-        for text, k in items:
-            m.add_command(label=text, command=lambda k=k: ui(a, k))
-
-    group(
-        "Geometry",
-        [
-            ("Circle • RANSAC", "circle"),
-            ("Ellipse • RANSAC", "ellipse"),
-            ("Line • RANSAC", "line"),
-            ("Clear geometry", "clear4"),
-            ("Combine JSON measurements", "fusion"),
-        ],
-    )
-    group(
-        "Camera",
-        [
-            ("Check quality", "quality"),
-            ("Checkerboard calibration", "calibration"),
-            ("Undistort current image", "undistort"),
-        ],
-    )
-    group(
-        "3D / CAD",
-        [
-            ("Overlay STL • front", "front"),
-            ("Overlay STL • side", "side"),
-            ("Overlay STL • end", "end"),
-            ("Stereo pair to PLY", "stereo"),
-            ("Open results folder", "folder"),
-        ],
-    )
 
 
 def ui(a, k):
+    t = a.ui.t
+
     def camera():
         return fd.askopenfilename(
-            title="Select camera profile JSON", filetypes=[("JSON", "*.json")]
+            title=t("Chọn hồ sơ camera JSON", "Select camera profile JSON"),
+            filetypes=[("JSON", "*.json")],
         )
 
     opt = {}
@@ -84,7 +50,10 @@ def ui(a, k):
     if k in ("fusion", "calibration", "stereo"):
         paths = list(
             fd.askopenfilenames(
-                title="Select files for the same specimen",
+                title=t(
+                    "Chọn các ảnh hoặc tệp của cùng một vật",
+                    "Select files for the same specimen",
+                ),
                 filetypes=[
                     ("Data", "*.json" if k == "fusion" else "*.png *.jpg *.jpeg *.bmp")
                 ],
@@ -94,17 +63,25 @@ def ui(a, k):
             return
         opt["files"] = paths
     if k == "fusion":
-        opt["label"] = ask.askstring("Combine", "Matching dimension label across views")
+        opt["label"] = ask.askstring(
+            t("Gộp số đo", "Combine"),
+            t(
+                "Tên số đo giống nhau trong các ảnh",
+                "Matching dimension label across views",
+            ),
+        )
         if not opt["label"]:
             return
     if k == "calibration":
         for name, title, default in [
-            ("cols", "Inner corners across", 9),
-            ("rows", "Inner corners down", 6),
-            ("square_mm", "Square side (mm)", 20),
+            ("cols", t("Số góc trong theo hàng ngang", "Inner corners across"), 9),
+            ("rows", t("Số góc trong theo chiều dọc", "Inner corners down"), 6),
+            ("square_mm", t("Cạnh một ô (mm)", "Square side (mm)"), 20),
         ]:
             opt[name] = (ask.askfloat if name == "square_mm" else ask.askinteger)(
-                "Checkerboard • at least eight views", title, initialvalue=default
+                t("Bàn cờ • ít nhất 8 ảnh", "Checkerboard • at least eight views"),
+                title,
+                initialvalue=default,
             )
             if not opt[name]:
                 return
@@ -114,8 +91,11 @@ def ui(a, k):
             return
     if k == "stereo":
         opt["baseline_mm"] = ask.askfloat(
-            "Camera baseline",
-            "mm, enter 0 if unknown (relative output)",
+            t("Khoảng cách giữa hai camera", "Camera baseline"),
+            t(
+                "Nhập mm hoặc 0 nếu chưa biết (chỉ tính tỉ lệ tương đối)",
+                "mm, enter 0 if unknown (relative output)",
+            ),
             initialvalue=0,
             minvalue=0,
         )
@@ -217,7 +197,7 @@ def analyze(a, k, opt, points=None, label=""):
         elif k == "clear4":
             a.features = []
             a.cad = None
-            a.mode = "measure"
+            a.mode = "measure" if a.ref else "calibrate"
             z = {}
             msg = "Geometry cleared."
         elif k == "undistort":

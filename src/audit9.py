@@ -1,12 +1,20 @@
-from locations import ASSETS
-
 """Offline proof sheets. No model or network calls."""
-from pathlib import Path
-from html import escape
+
+import base64
+import hashlib
+import json
+import re
+import uuid
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
-import hashlib, json, zipfile, re, os, uuid
-import cv2 as cv, numpy as np
+from html import escape
+from pathlib import Path
+
+import cv2 as cv
+import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+
+from locations import ASSETS
 
 worker = ThreadPoolExecutor(1)
 pending = {}
@@ -129,11 +137,142 @@ def render(src, v, groups):
     )[1].tobytes()
 
 
+def _caption(en, vi):
+    return f'<span lang="en">{escape(en)}</span><span lang="vi">{escape(vi)}</span>'
+
+
+_STUDIO = """
+<style>
+*{box-sizing:border-box}
+body{max-width:1100px;margin:auto;padding:clamp(12px,3vw,32px);background:#f3f7fa;color:#132537;font:16px/1.55 "Segoe UI",sans-serif;overflow-wrap:anywhere}
+html[lang=en] span[lang=vi],html[lang=vi] span[lang=en]{display:none}
+header,.legend,.tools,.links{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #cedae1;padding-bottom:14px}
+.brand{font-weight:700;letter-spacing:.08em}
+.brand img{vertical-align:middle;margin-right:8px}
+h1{font-size:clamp(24px,4vw,34px);margin:16px 0 4px}
+h2{font-size:1.15rem;margin:0}
+p{margin:8px 0}
+a{color:#006e63;font-weight:600;text-underline-offset:3px}
+.card,section{background:#fff;border:1px solid #d7e2e9;border-radius:12px;margin-top:16px;padding:clamp(12px,2vw,20px)}
+.card{border-left:5px solid #006e63}
+.legend{background:#132537;color:#fff;padding:10px 16px;border-radius:9px;margin:12px 0;gap:6px 22px;font-size:.94rem}
+.legend b{margin-right:5px}
+.hint{background:#fff3db;color:#744009;border-left:4px solid #c47a08;padding:8px 12px;margin:12px 0}
+section button,.switch label{display:inline-block;font:inherit;font-size:.94rem;padding:7px 12px;border:1px solid #b9cbd4;color:#132537;border-radius:8px;background:#fff;cursor:pointer;margin:0;max-width:100%;overflow-wrap:anywhere}
+section button.active,.switch input:checked+label{background:#006e63;border-color:#006e63;color:#fff}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.switch input:focus-visible+label,:focus-visible{outline:3px solid #1e73bd;outline-offset:3px}
+section button:hover,.switch label:hover{border-color:#006e63}
+.tools{margin:14px 0;gap:8px}
+.links{font-size:.92rem;gap:6px 18px}
+.sheet img,section svg{display:block;width:100%;max-height:75vh;object-fit:contain;background:#edf2f6;border-radius:8px}
+details{margin-top:10px}
+summary{cursor:pointer;font-weight:600;color:#006e63}
+li{white-space:pre-wrap}
+@media print{.tools,.switch,.links{display:none}section{break-inside:avoid}}
+</style>
+<script>
+const languages=document.querySelectorAll('input[name=language]');
+function setLanguage(code){
+ document.documentElement.lang=code;
+ languages.forEach(input=>input.checked=input.value===code);
+}
+languages.forEach(input=>input.addEventListener('change',()=>setLanguage(input.value)));
+setLanguage(navigator.language.toLowerCase().startsWith('vi')?'vi':'en');
+document.querySelector('.switch').hidden=false;
+document.addEventListener('click',ev=>{
+ const selected=ev.target.closest('button[data-mode]');
+ if(selected)selected.closest('section').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===selected));
+});
+</script>
+"""
+
+
+def _header(name):
+    logo = base64.b64encode((ASSETS / "mark32.png").read_bytes()).decode()
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Argoptes · {
+        escape(name)
+    }</title></head>
+<body id="top"><header><div class="brand"><img src="data:image/png;base64,{
+        logo
+    }" width="32" height="32" alt="">ARGOPTES</div>
+<div class="switch" hidden><input id="vi" type="radio" name="language" value="vi"><label for="vi" lang="vi">Tiếng Việt</label>
+<input id="en" type="radio" name="language" value="en" checked><label for="en" lang="en">English</label></div></header>
+<h1>{escape(name)}</h1><div class="card"><h2>{
+        _caption("Review your measurements", "Kiểm tra số đo")
+    }</h2>
+<p>{
+        _caption(
+            "Switch between the original and the marked image. Select a numbered measurement to isolate its endpoints in yellow.",
+            "Chuyển giữa ảnh gốc và ảnh có đánh dấu. Chọn từng số đo để xem riêng hai đầu đoạn đo màu vàng.",
+        )
+    }</p>
+<div class="legend"><div><b style="color:#53f8bd">R</b> {
+        _caption("Scale reference", "Mốc hiệu chuẩn")
+    }</div>
+<div><b style="color:#60dbff">1, 2…</b> {
+        _caption("Measurement or edge", "Số đo hoặc cạnh")
+    }</div>
+<div><b style="color:#ffe565">N</b> {_caption("Note", "Ghi chú")}</div>
+<div><b style="color:#ffbb55">!</b> {_caption("Warning", "Cảnh báo")}</div></div>
+<p>{
+        _caption(
+            "These are image-based estimates. Check perspective and the ruler plane. Verify critical dimensions independently.",
+            "Đây là số đo ước tính từ ảnh. Kiểm tra phối cảnh và mặt phẳng đặt thước. Đo lại các kích thước quan trọng bằng dụng cụ độc lập.",
+        )
+    }</p>
+<a href="observations.json">{
+        _caption("Data and coordinates", "Dữ liệu và tọa độ")
+    } · JSON</a></div>"""
+
+
+def _annotations(v):
+    status = ""
+    if not v["ref"]:
+        status = (
+            '<p class="hint">'
+            + _caption(
+                "No scale reference in this view. Set a known length before using millimetres.",
+                "Ảnh này chưa có mốc hiệu chuẩn. Đặt một đoạn chuẩn đã biết trước khi dùng số đo theo mm.",
+            )
+            + "</p>"
+        )
+    warnings = [
+        (i, f["warnings"])
+        for i, f in enumerate(v["rows"] + v["features"], 1)
+        if f.get("warnings")
+    ]
+    if warnings:
+        lines = "".join(
+            f"<li>! {i} · {escape(', '.join(items))}</li>" for i, items in warnings
+        )
+        status += (
+            '<div class="hint"><strong>'
+            + _caption(
+                "Recheck the highlighted items", "Kiểm tra lại các mục được đánh dấu"
+            )
+            + f"</strong><ul>{lines}</ul></div>"
+        )
+    pins = v.get("pins", [])
+    if pins:
+        notes = "".join(
+            f"<li>N{i} · {escape(pin['text'])}</li>" for i, pin in enumerate(pins, 1)
+        )
+        status += (
+            "<details><summary>"
+            + _caption("Notes", "Ghi chú")
+            + f" ({len(pins)})</summary><ul>{notes}</ul></details>"
+        )
+    return status
+
+
 def isolate(v, key, groups):
     w, h = v["size"]
     r = max(w, h) / 170
     buttons = [
-        '<button class="active" data-mode="all">All</button><button data-mode="raw">Original</button>'
+        f'<button class="active" data-mode="all" aria-pressed="true">{_caption("All overlays", "Tất cả dấu đo")}</button><button data-mode="raw" aria-pressed="false">{_caption("Original", "Ảnh gốc")}</button>'
     ]
     shapes = []
     for j, f in enumerate(v["rows"], 1):
@@ -147,17 +286,17 @@ def isolate(v, key, groups):
                 )
             )
         )
-        x, y, z, t = map(float, sum(f["points"], []))
+        x, y, z, t = (float(x) for point in f["points"] for x in point)
         buttons.append(
-            f'<button data-mode="{id}">{j} · {title} · {f["mm"]:.2f} mm</button>'
+            f'<button data-mode="{id}" aria-pressed="false">{j} · {title} · {f["mm"]:.2f} mm</button>'
         )
         shapes.append(
             f'<g id="{id}" stroke="#ffdb55" stroke-width="{r / 3}" fill="none"><path d="M{x} {y} L{z} {t}" stroke="#06182d" stroke-width="{r / 2}"/><path d="M{x} {y} L{z} {t}"/><circle cx="{x}" cy="{y}" r="{r}"/><circle cx="{z}" cy="{t}" r="{r}"/></g>'
         )
     return (
-        "<p>"
+        '<div class="tools">'
         + "".join(buttons)
-        + f'</p><svg hidden viewBox="0 0 {w} {h}"><image width="{w}" height="{h}" href="../{v["file"]}"/>'
+        + f'</div><svg hidden viewBox="0 0 {w} {h}"><image width="{w}" height="{h}" href="../{v["file"]}"/>'
         + "".join(shapes)
         + "</svg>"
     )
@@ -167,13 +306,15 @@ def build(root, data, pack=False):
     b = json.loads(data)
     folder = root / "Review"
     folder.mkdir(exist_ok=True)
-    page = [
-        '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Argoptes</title><style>body{background:#10161d;color:#eef6ff;font:16px Segoe UI,sans-serif;max-width:1100px;margin:auto;padding:24px}a{color:#efbd60;margin-right:18px}img{display:block;width:100%;max-height:75vh;object-fit:contain;background:#202f42;margin:15px 0}section{border-top:1px solid #425978;margin-top:32px}</style><header style="color:#efbd60;font:bold 20px Georgia"><img style="width:38px;display:inline;vertical-align:middle;background:none" src="data:image/png;base64,'
-        + __import__("base64").b64encode((ASSETS / "mark32.png").read_bytes()).decode()
-        + '"> ARGOPTES &nbsp; / &nbsp; Evidence review</header><h1>'
-        + escape(b["name"])
-        + '</h1><p>R · Reference / Number · Measurement or edge / N · Note / ! · Warning</p><p>Image-based estimates. Check perspective and ruler plane before use. Click an image to enlarge.</p><a href="observations.json">Data and coordinates</a>'
-    ]
+    page = [_header(b["name"])]
+    if not b["views"]:
+        page.append(
+            "<p>"
+            + _caption(
+                "Add an image in Studio to begin.", "Thêm ảnh trong Studio để bắt đầu."
+            )
+            + "</p>"
+        )
     files = set()
     cache = folder / "cache.json"
     try:
@@ -197,15 +338,21 @@ def build(root, data, pack=False):
         files.update([src, dest])
         title = escape(Path(v["source"]).name)
         page.append(
-            f'<section><h2>{j:02} · {title}</h2><a href="{dest.name}">Annotated</a><a href="../{src.name}">Original</a>{isolate(v, key, groups)}<a class="sheet" href="{dest.name}"><img loading="lazy" alt="{title}" src="{dest.name}"></a></section>'
+            f"""<section><h2>{j:02} · {title}</h2>
+{_annotations(v)}{isolate(v, key, groups)}
+<a class="sheet" href="{dest.name}"><img loading="lazy" alt="{title}" src="{dest.name}"></a>
+<div class="links"><a href="{dest.name}">{_caption("Open full overlay", "Mở ảnh đo đầy đủ")}</a>
+<a href="../{src.name}">{_caption("Open original", "Mở ảnh gốc")}</a>
+<a href="#top">↑ {_caption("Overview", "Tổng quan")}</a></div></section>"""
         )
     page.append((ASSETS / "viewer.html").read_text("utf-8-sig"))
+    page.append(_STUDIO + "</body>")
     index = folder / "index.html"
     meta = folder / "observations.json"
     write(meta, data.encode())
     write(index, ("".join(page) + "</html>").encode())
     write(cache, json.dumps(fresh).encode())
-    result = dict(index=str(index), views=len(fresh))
+    result = {"index": str(index), "views": len(fresh)}
     if pack:
         target = root / "Review.zip"
         tmp = target.with_suffix(".part")

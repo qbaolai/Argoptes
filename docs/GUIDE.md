@@ -33,9 +33,10 @@ Look at the first tile. The white ring shows the detected edge. The coordinates 
 ![Studio controls](studio.png)
 
 1. Use **Add images** to load a copy of your photos. Keep the ruler flush with the face of interest and shoot square to it. A ruler on the table will give the wrong scale for a raised face.
-2. Zoom in and check both endpoints. Use **Calibration** to set a known distance, then **Length** to select the endpoints of a feature on that plane.
-3. Check another known length before exporting. If it disagrees, check units, focus and perspective. For the next face, take another photo and calibrate again.
-4. Ask your agent to give you a table with feature, source image, reference, estimate, independent check and missing views. Give it the path to a local folder it can read.
+2. Under **Set scale**, enter the distance in millimetres. From 2 cm to 5 cm enter 30. For equally spaced ticks enter the distance per interval. For a rectangle, enter both sides and trace its corners in order, starting along side 1. Accept automatic yellow marks only if printed numbers confirm a 10 mm step.
+3. Choose **Length**. Scroll to zoom at the pointer. Click both endpoints, or press **Esc** to cancel the current picks. Check the resulting line and any warnings. On a narrow screen the three-line button opens the image list.
+4. Check another known length before exporting. For a length without a warning, **Compare with a known value** can add the current difference as a pin. Pins stay fixed when measurements change. Remove stale pins via **Review**. If it disagrees, check units, focus and perspective. For the next face, take another photo and calibrate again.
+5. Use **Export marked image + JSON** for this view or **Review** for the full project. Inspect paths, originals and notes before sharing. Ask your agent to give you a table with feature, source image, reference, estimate, independent check and missing views. Give it the path to a local folder it can read.
 
 
 ## Connect a client

@@ -1,4 +1,8 @@
-# 1.0.0-rc.19 · Local preview
+# 1.0.0-rc.19 · Windows preview
+
+- Studio now guides point selection in Vietnamese and English, switches languages in place, previews measurements and keeps zoom centred on the pointer. Compare a length against an independent value and pin the discrepancy.
+- Run a three-view offline example without replacing your project. Review the photos, endpoints and reasons a measurement was withheld in the bilingual report.
+- The [gallery](docs/rc19/measurements.csv) now includes annotated bottle and caliper examples, checks with incorrect ruler pitches and the remaining depth and off-axis limitations.
 
 - RC.12 checks numbered ruler intervals, competing rows and weak halfway graduations.
 - RC.13 fits circular rims in metric plane coordinates and saves the contributing edge pixels.

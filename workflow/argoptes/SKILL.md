@@ -21,12 +21,20 @@ For full 3D reconstruction, even short requests, load DELIVERY.md in this skill 
 
 ## RC.19 observations
 
-Check the available schema. For ruler, rangefit, holes, rig, stepcal, network, pattern and cadcheck, prefer engineering_eyes with brief_only:true when supported. Retain the receipt and reopen via brief before handoff. Inspect Review.html and each relevant map. Use conditional_observations only within scope. Empty observations mean no dimension was released. Never feed raw scenario values or fitted nominal hypotheses directly into CAD.
+For desktop guidance, follow the [Studio example](../../docs/studio.png). Match the user's language. Set scale with a known span, select the endpoints, inspect the marked image, then cross-check against a separate observation. A pinned difference records the check at that moment. Repeat after recalibration. Explain any disagreement before CAD. For programmatic work, keep the structured evidence and raw warning codes with the translated explanation.
 
-- For ruler, use two disjoint numbered spans to infer effective pitch. Reserve separate endpoints to check another interval. No off-axis transfer.
-- For a flat face, use holes with verified coplanar XY anchors and holdouts. The eight-marker target requires checked print size and a flush face. Pattern takes 2–10 captures or saved holes receipts in the same XY frame. Review IDs and visibility in each view. A pitch circle describes visible stations only.
-- For unknown cameras use rig with real measured noncoplanar references. Use stepcal only for normal undistorted views, a circular barrel contacting the base and verified references at two heights plus a separate intermediate check.
-- Use network to rank additional views under an explicit noise model. Use cadcheck with nominal centers or distances in an independent datum. The agent retains responsibility for design changes and final validation.
+Windows regression record: 27 non-video scripts, one video smoke test, 250 extra synthetic rim cases, 12 offline review cases and 10 unchanged real-photo replays. Treat repeated outputs as regression checks only.
+
+Read the [walkthrough and test limits](../../docs/RC19.md). These links resolve in the checkout or extracted [Windows release](https://github.com/qbaolai/Argoptes/releases/tag/v1.0.0-rc.19). For a separately installed skill, find the same `docs/` directory beside the executable listed in `install.json` or `ARGOPTES_EXE`. The offline example runs from that directory's parent with `.\Argoptes.exe pattern docs/ring/example.json`. Its three images are simulated.
+
+Check the active schema. For ruler, rangefit, holes, rig, stepcal, network, pattern and cadcheck, use `engineering_eyes` with `brief_only` set to true when supported. Save the receipt and reopen with `engineering_eyes(action="brief", options={"receipt": receipt})`. Inspect Review.html and the relevant full maps. Report scope, warnings and the next useful check. Use only scoped `conditional_observations` for dimensions. An empty list releases none. Keep model sweeps, layout proposals and CAD choices separate.
+
+- [Ruler](../../docs/SCALE.md) · With unknown pitch, omit `tick_mm` and mark two disjoint `numbered_spans` in original pixels using verified printed numbers. Reserve different endpoints for the target. With a known pitch, supply a separate numbered check. Restrict the result to the graduated edge. The ruler route of `rangefit` still needs a declared pitch.
+- [Flat face](../../docs/HOLES.md) · Use `holes` with measured XY controls and holdouts or a verified eight-marker target flush with the rims. Pass 2–10 distinct captures or saved holes receipts to `pattern` only in the same XY frame. Review IDs and visibility per view. A [pitch circle](../../docs/LAYOUT.md) describes visible stations only.
+- [Spatial references](../../docs/RIG.md) · For unknown cameras, use `rig` with measured noncoplanar landmarks. Use `stepcal` for a normal, undistorted view of a circular barrel resting on the base with references at two heights plus a separate intermediate check.
+- Use `network` to rank additional views under an explicit noise model. Use `cadcheck` with nominal centers or distances in an independent datum. The agent decides on design changes and validation.
+
+Inspect [ruler marks](../../docs/rc19/ruler-2.jpg), the [unresolved bottle diameter](../../docs/rc19/bottle-3.jpg), [off-axis caliper jaws](../../docs/rc19/jaws-rail.jpg) and the [pencil example](../../docs/cp5000/pencil.jpg) alongside the [measurement table](../../docs/rc19/measurements.csv) and [pencil ledger](../../docs/cp5000/ledger.csv). These are reduced previews. Never reuse their coordinates on other images. Supply the user's own annotated outputs for every reported measurement.
 
 ## Choose the simplest defensible method
 
