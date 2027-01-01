@@ -15,7 +15,7 @@ foreach ($test in Get-ChildItem tests/verify*.py -Exclude verify_video.py) {
 & $p tools/package.py
 ```
 
-Run the additional rim stress test with `& $p tests/verify_holes.py --stress`. The portable test exercises the complete bundled three-view example and reopens the receipt.
+Run the additional rim stress test with `& $p tests/verify_holes.py --stress`. The portable test exercises the complete bundled three-view example and reopens the receipt. It also calls pattern, ruler and brief in a single MCP session.
 
 Build replaces dist/Argoptes. Keep installations elsewhere. The versioned Python modules retain existing data contracts. app.py dispatches Studio, MCP and CLI. studio8 and panel4 implement the desktop, memory8 and audit9 manage projects and review. eyes10 and eyes11 handle stateless analysis. register10 exposes tool contracts. The two geometry suites use synthetic inputs.
 

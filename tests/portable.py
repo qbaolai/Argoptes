@@ -58,6 +58,8 @@ with tempfile.TemporaryDirectory(prefix="Argoptes QA ") as tmp, contextlib.chdir
         [sys.executable, check, "evidence", *reports], capture_output=True
     )
     assert qa.returncode == 1 and json.loads(qa.stdout)["status"] == "review", qa
+    from verify_stdio import exercise
+    exercise([str(exe)], root)
     if "--cli-only" in sys.argv[2:]:
         print("Portable CLI and MCP passed. Desktop skipped.")
         sys.exit(0)

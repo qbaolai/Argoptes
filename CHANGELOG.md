@@ -7,7 +7,7 @@
 - RC.16 checks explicit nominal distances and centers against verified observations.
 - RC.17 estimates cylinder diameter with two known reference heights and a separate intermediate check.
 - RC.18 combines repeated rims and tests a regular bolt-circle hypothesis.
-- RC.19 detects the eight-marker target and processes multiple views in one command. The [example and regression record](docs/RC19.md) include observed failures and validation limits.
+- RC.19 detects the eight-marker target and processes multiple views in one command. Load the native signal processing libraries before MCP starts listening to prevent a Windows stall on the first ruler analysis. The [example and regression record](docs/RC19.md) include observed failures and validation limits.
 
 # 1.0.0-rc.11 · Automatic ruler measurements and SolidCraft workflow
 

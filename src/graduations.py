@@ -4,6 +4,10 @@ import cv2 as cv
 import numpy as np
 from scipy.optimize import least_squares
 
+# Import native signal dependencies before FastMCP starts reading stdin.
+# A first import from a Windows tool call can block while loading ODEPACK.
+from scipy.signal import find_peaks
+
 from eyes10 import check, read, save
 from rangefit import hashes
 from scale_check import assess, check_query, midphase, millimetres, row_hypotheses, span
@@ -163,7 +167,6 @@ def _detect(im, pitch, size):
     signal = cv.remap(
         gray, samples.astype("f"), None, cv.INTER_LINEAR, borderMode=cv.BORDER_REPLICATE
     ).mean(0)
-    from scipy.signal import find_peaks
 
     def at(xy):
         return cv.remap(
