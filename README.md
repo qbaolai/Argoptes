@@ -2,9 +2,15 @@
 
 # Argoptes
 
-**Mechanical vision for AI agents** · Windows x64 · Public preview 1.0.0-rc.11
+**Mechanical vision for AI agents** · Windows x64 · Development preview 1.0.0-rc.19
 
-[Download for Windows](https://github.com/qbaolai/Argoptes/releases/tag/v1.0.0-rc.11) · [Tiếng Việt](docs/VI.md) · [Guide](docs/GUIDE.md) · [For AI agents](AGENTS.md) · [Accuracy](docs/G01.md)
+[Previous Windows release · RC.11](https://github.com/qbaolai/Argoptes/releases/tag/v1.0.0-rc.11) · [Tiếng Việt](docs/VI.md) · [Guide](docs/GUIDE.md) · [For AI agents](AGENTS.md) · [Accuracy](docs/G01.md)
+
+## Try a three-view measurement
+
+The [RC.19 walkthrough](docs/RC19.md) includes an offline example with three simulated photographs. Run `./Argoptes.exe pattern docs/ring/example.json` from the extracted Windows folder. Open the returned review page to inspect the eight observed rims and a proposed pitch circle. The tool records the evidence and leaves design choices to the agent.
+
+The preview also adds independent numbered [ruler checks](docs/SCALE.md), [planar rim measurements](docs/HOLES.md), [3D fixture measurements](docs/RIG.md) and comparison with explicit CAD dimensions. The example uses a coplanar target. A ruler lying beside a raised part cannot by itself establish the part's height.
 
 I wanted to take a few photos of a part on my desk, give them to an AI and ask it to draw the part for me. Then came the fun part. How do I know where the AI got that 30 mm from?
 

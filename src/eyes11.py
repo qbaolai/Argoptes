@@ -677,8 +677,40 @@ from cylinder import cylinder
 from rangefit import rangefit
 from graduations import ruler
 from selfcal import selfcal
+from handoff import MANAGED, brief, contract, review_page
+from hole_pattern import holes
+
+
+def rig(o, out):
+    from rigsolve import rig as run_rig
+
+    return run_rig(o, out)
+
+
+def cadcheck(o, out):
+    from cadcompare import compare_design
+
+    return compare_design(o, out)
+
+
+def pattern(o, out):
+    from cadcompare import pattern as solve
+
+    return solve(o, out)
+
+
+def stepcal(o, out):
+    from stepcal import stepcal as solve
+
+    return solve(o, out)
+
 
 ACTIONS = {
+    "rig": rig,
+    "holes": holes,
+    "cadcheck": cadcheck,
+    "stepcal": stepcal,
+    "pattern": pattern,
     "measure": measure,
     "fit2d": fit2d,
     "bundle": bundle,
@@ -701,6 +733,24 @@ ACTIONS = {
 
 
 def run(action, options):
+    if action == "brief":
+        return brief(options["receipt"], ROOT)
+    if action == "pattern" and "captures" in options:
+        batch = options["captures"]
+        check(
+            isinstance(batch, list)
+            and 2 <= len(batch) <= 10
+            and "receipts" not in options
+            and options.get("same_xy_frame") is True,
+            "Supply 2-10 captures in the same coordinate system, or use existing receipts",
+        )
+        options = {k: v for k, v in options.items() if k != "captures"}
+        options["receipts"] = [
+            run("holes", {**capture, "brief_only": False})["receipt"]
+            for capture in batch
+        ]
+    short = options.get("brief_only", False)
+    check(not short or action in MANAGED, "Brief output unavailable for this action")
     if action == "video":
         return video_extract(options)
     if action not in ACTIONS:
@@ -710,24 +760,56 @@ def run(action, options):
     out = ROOT / uuid.uuid4().hex
     out.mkdir(parents=True)
     views = options.get("views", [])
+    if action in MANAGED and views:
+        views = [
+            {
+                **v,
+                **{
+                    k: str(Path(v[k]).resolve()) for k in ("path", "camera") if v.get(k)
+                },
+            }
+            for v in views
+        ]
+        options = {**options, "views": views}
     if action in ("audit", "inspect", "dense"):
         check(1 <= len(views) <= 40, "Provide 1-40 views")
-    r = ACTIONS[action](options, out)
-    sources = [v[k] for v in views for k in ("path", "camera") if k in v]
+    sources = [v[k] for v in views for k in ("path", "camera") if v.get(k)]
     sources.extend(
         options[k] for k in ("plane_report", "spatial_report", "ply") if k in options
     )
+    if action in ("cadcheck", "pattern"):
+        check(1 <= len(options["receipts"]) <= 10, "Use 1-10 pinned receipts")
+        sources.extend(item["report"] for item in options["receipts"])
+    if action in MANAGED:
+        # Anchor relative source names to the original execution directory.
+        sources = [str(Path(p).resolve()) for p in sources]
+        initial = {p: digest(p) for p in sources}
+    r = ACTIONS[action](options, out)
+    if action in MANAGED:
+        check(
+            initial == {p: digest(p) for p in sources},
+            "Input changed during calculation",
+        )
     file = out / "evidence.json"
     r.update(
         version=11,
         action=action,
         report=str(file),
-        sha256={p: digest(p) for p in sources},
+        sha256=initial if action in MANAGED else {p: digest(p) for p in sources},
     )
+    if action in MANAGED:
+        r.setdefault("output_sha256", {})
+        r["agent"] = contract(action, options, r)
+        r["review_sha256"] = review_page(out, r)
+        r["review_path"] = str(out / "Review.html")
     file.write_text(
         json.dumps(
             dict(input=options, result=r), ensure_ascii=False, allow_nan=False, indent=2
         ),
         "utf8",
     )
+    if action in MANAGED:
+        r["receipt"] = {"report": str(file), "sha256": digest(file)}
+        if short:
+            return brief(r["receipt"], ROOT)
     return r

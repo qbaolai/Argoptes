@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory(prefix="Argoptes QA ") as tmp, contextlib.chdir
         assert p.returncode == 0, p.stderr
         return json.loads(p.stdout)
 
-    assert set(cli("--schema")["actions"]) == set("survey candidates target plane spatial video axis meridian solid probe network audit inspect cylinder rangefit ruler selfcal bundle fit2d measure gauge cloud dense".split())
+    assert set(cli("--schema")["actions"]) == set("survey candidates target plane spatial video axis meridian solid probe network audit inspect cylinder rangefit ruler selfcal bundle fit2d measure gauge cloud dense holes rig cadcheck stepcal pattern brief".split())
     sample = str(root / "assets/argoptes.png")
     o = {"views": [{"path": sample}]}
     reports = []
@@ -47,6 +47,13 @@ with tempfile.TemporaryDirectory(prefix="Argoptes QA ") as tmp, contextlib.chdir
         features=[dict(id="Width",a=[78,60],b=[181,60])]))
     assert abs(fitted["rows"][0]["estimate_mm"]-50)<.02
     reports.append(fitted["report"])
+    with contextlib.chdir(root):
+        short = cli("pattern", "docs/ring/example.json")
+        layout = short["layout_hypothesis"]
+        assert len(short["conditional_observations"]) == 8 and not short["cad_write"]
+        assert layout["station_count"] == 8 and abs(layout["pcd_mm"] - 88) < .1
+        assert cli("brief", "-", o={"receipt": short["receipt"]}) == short
+        reports.append(short["receipt"]["report"])
     qa = subprocess.run(
         [sys.executable, check, "evidence", *reports], capture_output=True
     )

@@ -1,0 +1,50 @@
+{
+  "captures": [
+    {
+      "views": [
+        {
+          "path": "docs/ring/target-2-0.png"
+        }
+      ],
+      "coplanar": true,
+      "target": true,
+      "print_verified": true,
+      "diameter_mm": [
+        7,
+        14
+      ]
+    },
+    {
+      "views": [
+        {
+          "path": "docs/ring/target-2-1.png"
+        }
+      ],
+      "coplanar": true,
+      "target": true,
+      "print_verified": true,
+      "diameter_mm": [
+        7,
+        14
+      ]
+    },
+    {
+      "views": [
+        {
+          "path": "docs/ring/target-2-2.png"
+        }
+      ],
+      "coplanar": true,
+      "target": true,
+      "print_verified": true,
+      "diameter_mm": [
+        7,
+        14
+      ]
+    }
+  ],
+  "limit_mm": 0.4,
+  "match_mm": 1.5,
+  "same_xy_frame": true,
+  "brief_only": true
+}

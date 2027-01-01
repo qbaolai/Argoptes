@@ -29,6 +29,9 @@ for name in [
     "AGENTS.md",
     "assets/argoptes.png",
     "docs/GUIDE.md",
+    "docs/SCALE.md", "docs/HOLES.md", "docs/RIG.md", "docs/RC19.md", "docs/LAYOUT.md",
+    "docs/ring/example.json",
+    "docs/ring/target-2-0.png", "docs/ring/target-2-1.png", "docs/ring/target-2-2.png",
     "docs/SOLIDS.md",
     "docs/MERIDIAN.md",
     "workflow/argoptes/SOLIDS.md",
@@ -70,7 +73,7 @@ shutil.copyfile(Path(sys.base_prefix) / "LICENSE.txt", notes / "Python.txt")
 )
 out = base / "release"
 out.mkdir(exist_ok=True)
-archive = out / "Argoptes-1.0.0-rc.11-win-x64.zip"
+archive = out / "Argoptes-1.0.0-rc.19-win-x64.zip"
 with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=5) as z:
     for f in sorted(app.rglob("*")):
         if not f.is_file():

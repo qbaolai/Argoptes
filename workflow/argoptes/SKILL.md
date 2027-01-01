@@ -19,6 +19,15 @@ For full 3D reconstruction, even short requests, load DELIVERY.md in this skill 
 2. Use argoptes.eyes survey on the full photo set. Inspect the returned sheet, then native details with engineering_eyes inspect or eyes candidates and eyes_image. Label physical features consistently. Record occlusion, perspective, glare and shape-only views. Check duplicates. Do not treat background behind glass, shadows, captions or repeated thread crests as landmarks. Reserve an unused view before fitting when possible.
 3. Only ask for new data when a missing critical dimension affects the requested result. Name the specific datum, angle and coplanar scale required. Complete the usable subset first.
 
+## RC.19 observations
+
+Check the available schema. For ruler, rangefit, holes, rig, stepcal, network, pattern and cadcheck, prefer engineering_eyes with brief_only:true when supported. Retain the receipt and reopen via brief before handoff. Inspect Review.html and each relevant map. Use conditional_observations only within scope. Empty observations mean no dimension was released. Never feed raw scenario values or fitted nominal hypotheses directly into CAD.
+
+- For ruler, use two disjoint numbered spans to infer effective pitch. Reserve separate endpoints to check another interval. No off-axis transfer.
+- For a flat face, use holes with verified coplanar XY anchors and holdouts. The eight-marker target requires checked print size and a flush face. Pattern takes 2–10 captures or saved holes receipts in the same XY frame. Review IDs and visibility in each view. A pitch circle describes visible stations only.
+- For unknown cameras use rig with real measured noncoplanar references. Use stepcal only for normal undistorted views, a circular barrel contacting the base and verified references at two heights plus a separate intermediate check.
+- Use network to rank additional views under an explicit noise model. Use cadcheck with nominal centers or distances in an independent datum. The agent retains responsibility for design changes and final validation.
+
 ## Choose the simplest defensible method
 
 - Single ruler: verify numbered ticks visually, use control multi with consecutive confirmed intervals, or evidence for multiple photos. Report only projections along the ruler unless a common face is independently calibrated. Avoid converting a measured body length to scale and claiming the same length as validation.

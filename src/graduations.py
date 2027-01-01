@@ -4,11 +4,13 @@ import cv2 as cv
 import numpy as np
 from scipy.optimize import least_squares
 
-from eyes10 import check, inside, points, read, save
-from rangefit import hashes, label
+from eyes10 import check, read, save
+from rangefit import hashes
+from scale_check import assess, check_query, midphase, millimetres, row_hypotheses, span
 
 
-def candidates(gray, threshold):
+def candidates(gray, threshold, full_size=None):
+    size = max(gray.shape) if full_size is None else full_size
     contours = cv.findContours(
         cv.threshold(gray, threshold, 255, cv.THRESH_BINARY)[1],
         cv.RETR_LIST,
@@ -17,11 +19,11 @@ def candidates(gray, threshold):
     ends = []
     for contour in contours:
         _x, _y, w, h = cv.boundingRect(contour)
-        if max(w, h) < 7 or max(w, h) > max(gray.shape) * 0.14 or min(w, h) < 3:
+        if max(w, h) < 7 or max(w, h) > size * 0.14 or min(w, h) < 3:
             continue
         center, (a, b), angle = cv.minAreaRect(contour)
         if (
-            min(a, b) > max(gray.shape) * 0.012
+            min(a, b) > size * 0.012
             or min(a, b) < 2
             or max(a, b) < 1.18 * min(a, b)
             or cv.contourArea(contour) < 0.5 * a * b
@@ -92,12 +94,46 @@ def track(p, n):
     return score, p, idx, test, axis, n, step
 
 
-def detect(im, pitch):
+def detect(im, pitch, roi=None):
+    if roi is not None:
+        check(
+            isinstance(roi, list)
+            and len(roi) == 4
+            and all(type(v) is int for v in roi),
+            "ruler_roi must be integer [x,y,width,height]",
+        )
+        a, b, w, h = roi
+        check(
+            0 <= a
+            and 0 <= b
+            and min(w, h) >= 12
+            and a + w <= im.shape[1]
+            and b + h <= im.shape[0],
+            "Invalid ruler_roi bounds",
+        )
+        crop = im[b : b + h, a : a + w]
+    else:
+        a, b = 0, 0
+        crop = im
+    cal = _detect(crop, pitch, max(im.shape[:2]))
+    if roi is not None:
+        cal["ruler_roi"] = roi
+        cal["origin"] = (np.asarray(cal["origin"]) + [a, b]).tolist()
+        for row in cal["row_hypotheses"]:
+            for k in ("a", "b"):
+                row[k] = (np.asarray(row[k]) + [a, b]).tolist()
+        for tick in cal["ticks"]:
+            tick[0] += a
+            tick[1] += b
+    return cal
+
+
+def _detect(im, pitch, size):
     check(0 < pitch < 100, "Specify the smallest tick spacing in mm")
     gray = cv.GaussianBlur(cv.cvtColor(im, cv.COLOR_BGR2GRAY), (5, 5), 1)
     rows = []
     for th in [110, 155, 75, 200]:
-        for p, n in candidates(gray, th):
+        for p, n in candidates(gray, th, size):
             result = track(p, n)
             if result is not None:
                 rows.append(result)
@@ -234,6 +270,8 @@ def detect(im, pitch):
             (dots, x, test, loc - linear, -err, loc - corrected)
         ).tolist(),
     }
+    stats["row_hypotheses"] = row_hypotheses(rows)
+    stats["midphase"] = midphase(im, stats)
     return stats
 
 
@@ -310,9 +348,27 @@ def pose(cal, K, offset):
 
 
 def auto(im, v, out, i):
-    pitch = float(v["tick_mm"])
-    cal = detect(im, pitch)
+    controls = v.get("numbered_spans", [])
+    check(
+        isinstance(controls, list) and len(controls) <= 32,
+        "Supply at most 32 numbered controls",
+    )
+    inferred = "tick_mm" not in v
+    check(
+        not inferred or len(controls) >= 2,
+        "Supply tick_mm or two disjoint numbered_spans",
+    )
+    pitch = 1.0 if inferred else millimetres(v["tick_mm"])
+    cal = detect(im, pitch, v.get("ruler_roi"))
+    cal["decision"] = assess(cal, controls, inferred, im.shape)
+    pitch = cal["tick_mm"]
     cal["rings"] = holes(im, cal) if v.get("circular_holes") is True else []
+    if "ruler_roi" in cal:
+        x, y, w, h = cal["ruler_roi"]
+        cv.rectangle(im, (x, y), (x + w - 1, y + h - 1), (130, 230, 190), 2)
+    for row in cal["row_hypotheses"][1:]:
+        a, b = np.rint([row["a"], row["b"]]).astype(int)
+        cv.line(im, a, b, (60, 60, 245), 3, cv.LINE_AA)
     for ring in cal["rings"]:
         cv.ellipse(im, ring, (80, 210, 60), 3, cv.LINE_AA)
     data = np.array(cal["ticks"])
@@ -335,32 +391,103 @@ def auto(im, v, out, i):
             2,
             cv.LINE_AA,
         )
+    occupied = []
+    for j, (control, item) in enumerate(zip(controls, cal["numbered_spans"]), 1):
+        pair = [control["a"], control["b"]]
+        color = (60, 60, 245) if abs(item["relative_error"]) > 0.02 else (100, 245, 105)
+        _annotate(
+            im,
+            pair,
+            f"{item['role'].upper()} {j} {item['observed_mm']:.2f}/{item['nominal_mm']:g} mm",
+            color,
+            cal,
+            occupied,
+        )
     cal["segments"] = []
-    for segment in v.get("segments", []):
-        pair = points([segment["a"], segment["b"]], 2, 2)
-        inside(pair, im.shape[1], im.shape[0])
-        uv = pair - cal["origin"]
-        along = uv @ cal["direction"]
-        table = cal["calibrated_axis_px"]
-        check(
-            np.max(abs(uv @ cal["normal"])) < 3 * cal["scale_px_per_mm"],
-            "Measure on the graduated edge only",
-        )
-        check(
-            along.min() >= table[0] and along.max() <= table[-1],
-            "No extrapolation past ticks",
-        )
-        dist = float(abs(np.diff(np.interp(along, table, data[:, 2]))[0]))
+    for j, segment in enumerate(v.get("segments", []), 1):
+        pair, stations, dist = span(cal, segment, im.shape)
         uncertainty = np.hypot(np.sqrt(2) * cal["check_rms_mm"], dist * cal["spread"])
-        cal["segments"].append({"mm": dist, "sensitivity_mm": float(uncertainty)})
-        a, b = np.rint(pair).astype(int)
-        cv.line(im, a, b, (255, 255, 0), 3, cv.LINE_AA)
-        pos = np.clip(
-            (a + b) // 2, [0, 30], [max(0, im.shape[1] - 240), im.shape[0] - 5]
-        )
-        cv.putText(im, f"{dist:.3f} mm", tuple(pos), 0, 1, (0, 0, 0), 5, cv.LINE_AA)
-        cv.putText(im, f"{dist:.3f} mm", tuple(pos), 0, 1, (255, 255, 0), 2, cv.LINE_AA)
+        reason = check_query(cal, stations)
+        entry = {"mm": dist, "sensitivity_mm": float(uncertainty), "reason": reason}
+        text = f"RAW {j} {dist:.3f} mm"
+        if reason == "PITCH_PLAUSIBLE":
+            entry["conditional_mm"] = dist
+            text = f"AXIS {j} {dist:.3f} mm"
+        cal["segments"].append(entry)
+        _annotate(im, pair, text, (255, 255, 0), cal, occupied)
+    dec = cal["decision"]
+    _caption(
+        im,
+        dec["reason"],
+        (8, im.shape[0] - 12),
+        (100, 245, 105) if dec["state"] == "conditional" else (60, 120, 255),
+    )
     return cal
+
+
+def _style(im, text):
+    size = max(0.42, min(1.25, im.shape[1] / 1900))
+    thickness = max(1, round(size * 1.5))
+    w = cv.getTextSize(text, 0, size, thickness)[0][0]
+    size = min(size, size * max(10, im.shape[1] - 18) / max(1, w))
+    return size, thickness
+
+
+def _caption(im, text, pos, color):
+    size, thickness = _style(im, text)
+    w, h = cv.getTextSize(text, 0, size, thickness)[0]
+    pos = np.clip(
+        pos, [5, h + 6], [max(6, im.shape[1] - w - 6), im.shape[0] - 10]
+    ).astype(int)
+    cv.putText(im, text, pos, 0, size, (0, 0, 0), thickness + 3, cv.LINE_AA)
+    cv.putText(im, text, pos, 0, size, color, thickness, cv.LINE_AA)
+
+
+def _annotate(im, pair, text, color, cal, occupied):
+    a, b = np.rint(pair).astype(int)
+    cv.line(im, a, b, color, 3, cv.LINE_AA)
+    for point in (a, b):
+        cv.circle(im, point, 6, color, 2, cv.LINE_AA)
+    # Place label boxes clear of the tick strip. Prefer the unprinted
+    # side and stagger neighbouring labels if space permits.
+    n = np.asarray(cal["normal"])
+    mid = 0.5 * (a + b)
+    anchor = mid - n * ((mid - cal["origin"]) @ n)
+    size, thickness = _style(im, text)
+    (w, h), baseline = cv.getTextSize(text, 0, size, thickness)
+    half = np.array([w / 2 + 9, (h + baseline) / 2 + 6])
+    step = cal["scale_px_per_mm"] * cal["tick_mm"]
+    bounds = np.array(im.shape[1::-1])
+    stride = 2 * min(half / np.maximum(abs(n), 1e-6))
+    options = []
+    for lane in range(8):
+        for sign in (-1, 1):
+            gap = (3 if sign < 0 else 9) * step + lane * stride
+            target = anchor + sign * n * (gap + abs(n) @ half)
+            box = np.clip(target, half, bounds - half)
+            overlaps = sum(
+                int((abs(box - other) < half + extent).all())
+                for other, extent in occupied
+            )
+            clearance = (box - anchor) @ (sign * n) - abs(n) @ half
+            score = (
+                overlaps * 1e4
+                + max(0, step - clearance) * 100
+                + np.linalg.norm(box - mid)
+            )
+            options.append((score, box))
+    _, box = min(options, key=lambda item: item[0])
+    occupied.append((box, half))
+    edge = np.clip(mid, box - half, box + half)
+    cv.line(
+        im,
+        tuple(np.rint(mid).astype(int)),
+        tuple(np.rint(edge).astype(int)),
+        color,
+        1,
+        cv.LINE_AA,
+    )
+    _caption(im, text, box + [-w / 2, (h - baseline) / 2], color)
 
 
 def ruler(o, out):
@@ -368,15 +495,18 @@ def ruler(o, out):
     v = o["views"][0]
     im = read(v["path"])
     cal = auto(im, v, out, 1)
-    label(
+    _caption(
         im,
         f"{cal['count']} ticks | {cal['scale_px_per_mm']:.2f} px/mm | check RMS {cal['corrected_rms_px']:.2f} px",
+        (8, 10),
+        (255, 255, 255),
     )
     pic = save(out, "map1.png", im)
     return {
         "status": "review",
         "issues": [
-            "Confirm smallest tick pitch. Only distances along ruler are calibrated."
+            cal["decision"]["next"],
+            "Raw mm and sensitivity assume pitch. Only conditional_mm has passed a numbered check.",
         ],
         "scale": cal,
         "map": pic,

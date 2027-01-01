@@ -123,6 +123,9 @@ def evidence(paths):
             flags.append(r["status"])
         if r.get("rejected"):
             flags.append("Rejected tracks: " + str(r["rejected"]))
+        if "review_sha256" in r:
+            verify(path.parent / "Review.html",r["review_sha256"])
+            flags.append("Read-only review: " + r["agent"]["reason"])
         for p, h in r.get("sha256", {}).items():
             verify(p, h)
         for s in r.get("sources", []):
@@ -174,6 +177,20 @@ def evidence(paths):
                 names.add("profile.csv")
             if set(r["output_sha256"]) != names:
                 raise ValueError("Incomplete calibration evidence")
+            for name,h in r["output_sha256"].items():
+                verify(path.parent / name,h)
+        elif a in ("rig","holes","stepcal","cadcheck","pattern"):
+            required={"rig":{"rig.csv"},"holes":{"holes.csv","edges.csv"},"stepcal":{"levels.csv"},"cadcheck":{"comparison.csv"},"pattern":{"pattern.csv","correspondence.csv"}}[a]
+            count=len(o["views"]) if a not in ("cadcheck","pattern") else 0
+            if a in ("cadcheck","pattern"):
+                for item in o["receipts"]:
+                    verify(item["report"],item["sha256"])
+                    visit(item["report"])
+                    parent=json.loads(Path(item["report"]).read_text("utf8"))
+                    count+=len(parent["input"]["views"])
+            required.update(f"map{i+1}.png" for i in range(count))
+            if count<1 or set(r["output_sha256"])!=required or not r.get("review_sha256"):
+                raise ValueError("Missing mechanical evidence")
             for name,h in r["output_sha256"].items():
                 verify(path.parent / name,h)
         elif a == "cylinder":

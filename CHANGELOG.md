@@ -1,3 +1,14 @@
+# 1.0.0-rc.19 · Local preview
+
+- RC.12 checks numbered ruler intervals, competing rows and weak halfway graduations.
+- RC.13 fits circular rims in metric plane coordinates and saves the contributing edge pixels.
+- RC.14 estimates 3D landmark distances with a measured fixture and unknown cameras.
+- RC.15 adds scoped agent summaries, local receipts, review pages and goal-aware view ranking.
+- RC.16 checks explicit nominal distances and centers against verified observations.
+- RC.17 estimates cylinder diameter with two known reference heights and a separate intermediate check.
+- RC.18 combines repeated rims and tests a regular bolt-circle hypothesis.
+- RC.19 detects the eight-marker target and processes multiple views in one command. The [example and regression record](docs/RC19.md) include observed failures and validation limits.
+
 # 1.0.0-rc.11 · Automatic ruler measurements and SolidCraft workflow
 
 - Detect ruler graduations, check the pitch fit and export annotated photos and residuals.

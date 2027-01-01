@@ -27,6 +27,7 @@ if sys.argv[1:] == ["--schema"]:
                     "target",
                     "plane",
                     "spatial",
+                    "brief",
                     *ACTIONS,
                 ],
                 "usage": "Argoptes ACTION options.json or ACTION - for stdin. Pass only the options object. eyes_image is MCP-only.",
@@ -40,7 +41,8 @@ parser = argparse.ArgumentParser(
     description="Local observation engine. Use --desktop for Studio, --mcp for stdio, --schema for tool contracts, or --version.",
 )
 parser.add_argument(
-    "action", choices=["survey", "candidates", "target", "plane", "spatial", *ACTIONS]
+    "action",
+    choices=["survey", "candidates", "target", "plane", "spatial", "brief", *ACTIONS],
 )
 parser.add_argument("file", nargs="?", help="options JSON, or - for stdin")
 args = parser.parse_args()

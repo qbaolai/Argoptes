@@ -62,6 +62,9 @@ def rangefit(o, out):
         seen.add(digest)
         if inferred:
             cal = auto(im, v, out, i)
+            decision=cal["decision"]
+            if decision["state"] != "conditional":
+                issues.append("Ruler scale unresolved: "+decision["reason"])
             cal["pose_modes"] = []
         else:
             _, cal = multiple(im, v["references"])
@@ -241,7 +244,21 @@ def rangefit(o, out):
         header=",".join(names),
         comments="",
     )
+    ratio=max(t[1]["scale_px_per_mm"] for t in data)/min(t[1]["scale_px_per_mm"] for t in data)
+    conflicts=[t[1]["decision"] for t in data if inferred and t[1]["decision"]["state"]!="conditional"]
+    reason="MODEL_DEPENDENT" if fit else "DEPTH_UNRESOLVED"
+    advice="Check barrel diameter directly, or measure a second reference elevation."
+    if conflicts:
+        reason,advice=conflicts[0]["reason"],conflicts[0]["next"]
+    elif fallback:
+        advice="Check transverse tilt and side points before a new pose. Use a rigid step reference or a direct diameter."
+    elif not fit and ratio<1.2:
+        advice="Move closer with the same lens and native resolution. Keep both flanks in view and compare ruler magnification."
     return {
+        "fallback":bool(fallback),
+        "magnification_ratio":float(ratio),
+        "reason":reason,
+        "next_action":advice,
         "status": "review",
         "issues": sorted(set(issues)),
         "estimate": fit,

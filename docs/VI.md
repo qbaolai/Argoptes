@@ -1,5 +1,18 @@
 # Mình dùng Argoptes với AI như thế nào?
 
+## Chạy thử RC.19
+
+Trong thư mục đã giải nén, chạy lệnh sau bằng PowerShell để đo một tấm tám lỗ mô phỏng từ ba góc chụp.
+
+```powershell
+$r = .\Argoptes.exe pattern docs/ring/example.json | ConvertFrom-Json
+Invoke-Item -LiteralPath $r.review
+```
+
+Bấm từng ảnh để xem tâm lỗ và đường tròn chia đề xuất. Vòng chia chuẩn trong bài thử có đường kính 88 mm. Đối với chi tiết thật, chỉ xác nhận cùng mặt phẳng khi **miệng lỗ ngang mặt chuẩn**. Bảng tám marker của ví dụ khác bảng C01. Khi không có bảng, có thể dùng các mốc XY đã đo hoặc đo dọc một cạnh thước có số. Ảnh đơn với thước đặt cạnh một vật nhô cao thường chưa đủ để bù chiều sâu.
+
+[Hướng dẫn và giới hạn từng phép thử](RC19.md) · [Thước có vạch](SCALE.md) · [Đo với khung chuẩn 3D](RIG.md)
+
 ## Từ ảnh bút chì thợ mộc đến mô hình SolidCraft
 
 ![Mô hình R2 của bút NicPro CP5000 và bao cài](cp5000/Preview.png)

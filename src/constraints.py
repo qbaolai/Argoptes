@@ -173,6 +173,21 @@ def network(o, out=None):
     gain = np.sum(cov**2, axis=0) / (
         np.diag(cov) + float(o.get("next_sd_mm", 0.5)) ** 2
     )
+    # For a specified linear dimension q=g.T @ lengths, reducing trace can
+    # waste views on unrelated dimensions. A failed view has zero benefit.
+    goal = o.get("goal")
+    g = np.zeros(n)
+    if goal is not None:
+        check(
+            isinstance(goal, dict) and goal and set(goal) <= set(keys),
+            "Specify a known nonempty goal",
+        )
+        for name, value in goal.items():
+            g[keys.index(name)] = value
+        check(
+            np.isfinite(g).all() and np.linalg.norm(g) > 0,
+            "Use finite nonzero goal coefficients",
+        )
     plans = []
     for name, pose in o.get("candidate_views", {}).items():
         expected = pose["sd_mm"]
@@ -189,9 +204,21 @@ def network(o, out=None):
         common = shared * lengths[idx]
         block = cov[np.ix_(idx, idx)] + np.diag(noise**2) + np.outer(common, common)
         reduction = cov[:, idx] @ np.linalg.solve(block, cov[idx, :])
+        cost = float(pose.get("seconds", 1))
+        chance = float(pose.get("visibility", 1))
+        check(0 < cost <= 1e6 and 0 <= chance <= 1, "Invalid seconds or visibility")
+        improvement = float(g @ reduction @ g if goal else np.trace(reduction))
         plans.append(
             dict(
                 view=name,
+                seconds=cost,
+                visibility=chance,
+                expected_gain_mm2_per_second=chance * max(0, improvement) / cost,
+                goal_sd_after_success_mm=float(
+                    np.sqrt(max(0, g @ (cov - reduction) @ g))
+                )
+                if goal
+                else None,
                 variance_gain_mm2=float(np.trace(reduction)),
                 posterior_sd_mm=np.sqrt(
                     np.maximum(0, np.diag(cov - reduction))
@@ -199,7 +226,9 @@ def network(o, out=None):
             )
         )
     return {
-        "ranked_views": sorted(plans, key=lambda t: -t["variance_gain_mm2"]),
+        "ranked_views": sorted(plans, key=lambda t: -t["expected_gain_mm2_per_second"]),
+        "inconsistent": bool(max(abs(residual)) > 3),
+        "goal_sd_mm": float(np.sqrt(max(0, g @ cov @ g))) if goal else None,
         "status": "review",
         "features": keys,
         "mm": lengths.tolist(),
