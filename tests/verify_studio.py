@@ -23,11 +23,36 @@ def main(tmp):
     r.report_callback_exception = lambda kind, error, tb: errors.append(error)
     a = app.App(r)
     try:
-        r.geometry("1240x780+3100+2200")
-        r.update()
         ui = a.ui
+
+        def viewport(width, height):
+            # Hosted runners can clamp top-level windows to a small virtual screen.
+            # Exercise the real layout at both target client sizes even on that screen.
+            r.geometry(f"{width}x{height}+3100+2200")
+            r.update()
+            top, bottom, body = ui.panes
+            if (
+                body.winfo_width() != width
+                or r.winfo_height() != height
+                or body.winfo_manager() == "place"
+            ):
+                body.pack_forget()
+                body.place(
+                    x=0,
+                    y=top.winfo_height(),
+                    width=width,
+                    height=height - top.winfo_height() - bottom.winfo_height(),
+                )
+                r.update()
+            assert body.winfo_width() == width, (
+                r.winfo_geometry(),
+                body.winfo_geometry(),
+            )
+
+        viewport(1240, 780)
         assert not ui.right.winfo_ismapped()
         assert "language" in a.run("language", label="vi")
+        viewport(1240, 780)
         testfile = tmp / "scale.png"
         fixture = np.full((500, 800, 3), 244, np.uint8)
         for x in range(100, 701, 100):
@@ -35,7 +60,13 @@ def main(tmp):
         cv2.imencode(".png", fixture)[1].tofile(testfile)
         assert "error" not in a.run("load", path=str(testfile))
         r.update()
-        assert ui.left.winfo_ismapped() and ui.right.winfo_ismapped()
+        assert ui.left.winfo_ismapped() and ui.right.winfo_ismapped(), (
+            r.winfo_geometry(),
+            ui.body.winfo_geometry(),
+            ui.left.winfo_manager(),
+            ui.right.winfo_manager(),
+            errors,
+        )
         assert ui.buttons["measure"]["state"] == "disabled"
 
         def pick(x, y):
@@ -83,8 +114,7 @@ def main(tmp):
             for p in ((100, 100), (600, 100), (600, 400), (100, 400)):
                 pick(*p)
         assert a.ref["method"] == "plane" and abs(a.rows[0]["mm"] - 30) < 1e-6
-        r.geometry("900x560+3100+2200")
-        r.update()
+        viewport(900, 560)
         assert not ui.left.winfo_ismapped()
         assert ui.right.winfo_ismapped() and a.c.winfo_width() > 350
         e = SimpleNamespace(
