@@ -6,6 +6,10 @@ jobs:
   geometry:
     runs-on: windows-latest
     timeout-minutes: 20
+    env:
+      PYTHONUTF8: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      OPENCV_FOR_THREADS_NUM: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

@@ -136,7 +136,11 @@ def run(directory):
         assert len(report["parent_receipts"]) == 3
         for receipt, cap in zip(report["parent_receipts"], captures, strict=True):
             doc = json.loads(Path(receipt["report"]).read_text(encoding="utf8"))
-            assert doc["input"]["views"][0]["path"] == cap["views"][0]["path"]
+            # Hosted Windows runners may supply TEMP through an 8.3 alias.
+            original = Path(cap["views"][0]["path"])
+            recorded = Path(doc["input"]["views"][0]["path"])
+            assert recorded.is_absolute() and recorded == original.resolve(strict=True)
+            assert recorded.samefile(original)
             assert "anchors" not in doc["input"] and "checks" not in doc["input"]
             observation = doc["result"]
             assert observation["action"] == "holes"
