@@ -10,6 +10,16 @@ I wanted to give an AI a few photos of a part on my desk and ask it to draw the 
 
 Argoptes lets your agent inspect photos, fit edges and check scales locally. You get annotated images and measurement tables so you can trace each dimension back to its endpoints. The agent can use that evidence to build or check a CAD model.
 
+## Video preview in the development build
+
+Choose **Video → Analyze video and photos** or record a webcam take. In the offline review, select a dimension or a change in the observed size of an item to inspect the original frame and measurement lines. Review possible matches before combining items. Save edits as a new revision.
+
+Use **Compare…** to open the `evidence.json` files from two captures. Switch between the originals and the marked frames. The viewer ranks similar silhouettes and reports differences for comparable projections. A close match does not establish identity, physical accuracy or the state of a joint.
+
+Agents can call `video_twin`, `twin_state` and `twin_compare`. See the [Vietnamese guide and benchmark limits](docs/VIDEO.md) before using any measurement. The linked RC.19 binary predates these actions.
+
+In 24 simulated multi-product takes with unique tags, the development build separated 96 of 96 appearances and recovered 824 of 840 eligible dimensions within 0.50 mm. It withheld metric results for all 60 frames without a scale. This benchmark covers planar gauges. The real 4K clip and stills have no independent dimensional ground truth. See [motion validation and limitations](docs/VIDEO_MOTION.md) for the separate drawer and cabinet tests.
+
 ## Start in Studio
 
 Extract the Windows ZIP, open **Argoptes.exe** and choose **Try 3 sample views**. The app measures a simulated part locally and opens an interactive report. Your current project stays open. Use **VI** or **EN** to switch languages, even while picking points.

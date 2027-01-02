@@ -14,6 +14,7 @@ from tkinter import ttk, simpledialog, filedialog, messagebox
 from locations import ASSETS, DATA
 import memory8 as mem
 import panel4
+import studio_video
 from studio_hints import friendly, warning
 
 INK = "#132537"
@@ -145,6 +146,7 @@ class Studio:
         self.demo = None
         self.show_tree = None
         self.error = None
+        self.video_panel = self.video_review = None
         r = self.r = a.r
         r.title("Argoptes  •  Studio    |    1.0 RC.19")
         r.geometry(
@@ -200,6 +202,7 @@ class Studio:
         return self.a.run("workspace", label=k, options=o)
 
     def change_language(self):
+        index, last = self.a.slider.get(), self.a.slider["to"]
         self.vi = not self.vi
         try:
             PREF.write_text("vi" if self.vi else "en", encoding="utf8")
@@ -208,6 +211,10 @@ class Studio:
         for pane in self.panes:
             pane.destroy()
         self.layout()
+        if self.a.video:
+            self.a.slider.config(to=last)
+            self.a.slider.set(index)
+            refresh(self.a)
         self.a.draw()
 
     def layout(self):
@@ -227,7 +234,10 @@ class Studio:
                 (t("Mở một tệp…", "Open media…"), lambda: a.run("browse")),
                 (t("Lưu dự án", "Save project"), lambda: self.task("save"), "Ctrl+S"),
                 None,
-                (t("Mở thư mục dự án", "Show projects"), lambda: self.reveal(mem.ROOT)),
+                (
+                    t("Mở thư mục dự án", "Show projects"),
+                    lambda: self.reveal(mem.directory(a).parent),
+                ),
             ],
         )
         tools = [
@@ -266,8 +276,19 @@ class Studio:
         menu(top, t("Công cụ", "Tools"), tools)
         menu(
             top,
-            "Camera",
+            "Video",
             [
+                (
+                    t("Phân tích video và ảnh…", "Analyze video and photos…"),
+                    self.analyze_video,
+                ),
+                (
+                    t("Mở báo cáo video gần nhất", "Open last video review"),
+                    self.last_video_review,
+                ),
+                None,
+            ]
+            + [
                 (t(vi, en), lambda k=k: a.run(k))
                 for vi, en, k in [
                     ("Mở camera", "Open camera", "camera"),
@@ -366,6 +387,11 @@ class Studio:
             a.c.bind(event, fun)
         self.welcome = frame(a.c, PALE)
         button(self.welcome, t("  Mở ảnh để đo  ", "  Open images  "), self.add, True)
+        button(
+            self.welcome,
+            t("  Phân tích video  ", "  Analyze video  "),
+            self.analyze_video,
+        )
         self.try_button = button(
             self.welcome,
             t("  Thử với 3 ảnh mẫu  ", "  Try 3 sample views  "),
@@ -497,7 +523,20 @@ class Studio:
     def direction(self):
         a, t = self.a, self.t
         if a.cam is not None:
-            return t("Chụp ảnh trước khi đo.", "Take a snapshot to start measuring.")
+            if not a.cam.ready:
+                return t(
+                    "Đang kết nối camera. Esc để dừng.",
+                    "Connecting to camera. Esc to stop.",
+                )
+            if a.writer:
+                return t(
+                    "● Đang quay. Giữ từng vật rõ nét trước khi đổi.",
+                    "● Recording. Pause on each part before switching.",
+                )
+            return t(
+                "Chụp ảnh để đo hoặc quay một loạt sản phẩm.",
+                "Take a photo or record several products.",
+            )
         if a.proposal:
             return t(
                 "Kiểm tra vạch vàng trước khi chấp nhận.",
@@ -591,7 +630,9 @@ class Studio:
             len(a.rows),
             len(a.features),
             a.cam is not None,
+            bool(a.cam and a.cam.ready),
             a.writer is not None,
+            a.video,
         )
         if sig != self.signature:
             self.signature = sig
@@ -632,10 +673,35 @@ class Studio:
             box.bind("<FocusIn>", lambda e: box.select_range(0, "end"))
 
         k = a.mode
+        if a.video and a.cam is None:
+            title(t("VIDEO HIỆN TẠI", "CURRENT VIDEO"))
+            action(
+                t("Phân tích cả video", "Analyze entire video"),
+                self.analyze_video,
+                True,
+            )
+            say(
+                t(
+                    "Kéo thanh bên dưới để chọn một khung hình đo riêng.",
+                    "Use the slider to measure one frame separately.",
+                )
+            )
         if a.cam is not None:
             title(t("CAMERA TRỰC TIẾP", "LIVE CAMERA"))
-            action(t("Chụp ảnh", "Take photo"), lambda: a.run("snap"), True)
-            action(t("Dừng", "Stop"), lambda: a.run("stop"))
+            if not a.cam.ready:
+                action(
+                    t("Dừng kết nối", "Cancel connection"), lambda: a.run("stop"), True
+                )
+            elif a.writer:
+                action(
+                    t("Dừng và xem video", "Stop and review video"),
+                    lambda: a.run("stop"),
+                    True,
+                )
+            else:
+                action(t("Ghi hình", "Record video"), lambda: a.run("record"), True)
+                action(t("Chụp ảnh", "Take photo"), lambda: a.run("snap"))
+                action(t("Tắt camera", "Stop camera"), lambda: a.run("stop"))
         elif a.proposal:
             title(t("KIỂM TRA TỈ LỆ", "VERIFY SCALE"))
             say(
@@ -901,9 +967,10 @@ class Studio:
         )
         box.pack(padx=16, fill="both", expand=True)
         ids = self.task("projects").get("projects", [])
+        files = mem.project_files()
         for key in ids:
             try:
-                data = json.loads((mem.ROOT / key / "project.json").read_text("utf8"))
+                data = json.loads(files[key].read_text("utf8"))
                 name = str(data["name"])[:28]
             except (OSError, ValueError, KeyError, TypeError):
                 name = "?"
@@ -926,15 +993,20 @@ class Studio:
         def browse():
             path = filedialog.askopenfilename(
                 parent=window,
-                initialdir=mem.ROOT,
+                initialdir=mem.directory(self.a).parent,
                 filetypes=[("Argoptes", "project.json")],
             )
             if path:
-                if Path(path).resolve().parent.parent != mem.ROOT.resolve():
+                if Path(path).resolve().parent.parent not in (
+                    mem.ROOT.resolve(),
+                    mem.VIDEO_ROOT.resolve(),
+                ):
                     messagebox.showinfo(
                         "Argoptes",
                         t("Chọn dự án trong ", "Choose a project inside ")
-                        + str(mem.ROOT),
+                        + str(mem.ROOT)
+                        + "\n"
+                        + str(mem.VIDEO_ROOT),
                         parent=window,
                     )
                     return
@@ -956,10 +1028,29 @@ class Studio:
         window.grab_set()
         box.focus_set()
 
+    def analyze_video(self):
+        studio_video.open_panel(self)
+
+    def last_video_review(self):
+        if self.video_review:
+            self.reveal(self.video_review)
+        else:
+            self.a.tip.set(
+                self.t(
+                    "Hãy phân tích video hoặc loạt ảnh trước.",
+                    "Analyze a video or a photo sequence first.",
+                )
+            )
+
     def add(self):
         paths = filedialog.askopenfilenames(
             parent=self.r,
-            filetypes=[(self.t("Ảnh", "Images"), "*.jpg *.jpeg *.png *.bmp *.webp")],
+            filetypes=[
+                (
+                    self.t("Ảnh", "Images"),
+                    "*.jpg *.jpeg *.png *.bmp *.webp *.heic *.heif",
+                )
+            ],
         )
         for path in paths:
             if "error" in self.a.run("load", path=path):
@@ -1106,7 +1197,10 @@ class Studio:
 
     def cancel(self):
         a = self.a
-        if a.im is None or a.cam is not None:
+        if a.cam is not None:
+            a.run("stop")
+            return
+        if a.im is None:
             return
         a.proposal = None
         a.clicks = []
@@ -1278,7 +1372,10 @@ def mark(a):
                 text=("●  " if i == a.active else "◇  ") + Path(v["source"]).name,
                 open=i == a.active,
             )
-    a.slider.pack_forget()
+    if a.video and a.slider["to"]:
+        a.slider.pack(side="bottom", fill="x", before=a.c)
+    else:
+        a.slider.pack_forget()
     a.ui.sync()
 
 
@@ -1349,12 +1446,12 @@ def empty(a):
         )
 
     text(-186, "80 mm", TEAL, 10, True)
-    text(-8, t("Đo kích thước từ ảnh", "Measure a part from a photo"), INK, 23, True)
+    text(-8, t("Đo từ ảnh và video", "Measure from photos and video"), INK, 23, True)
     text(
         37,
         t(
-            "Chọn ảnh có thước hoặc hình chữ nhật đã biết kích thước.",
-            "Start with a ruler or a rectangle of known size in your photo.",
+            "Đặt thước hoặc bảng chuẩn trong khung hình.",
+            "Include a ruler or a reference board in the frame.",
         ),
         SUB,
         12,
@@ -1362,8 +1459,8 @@ def empty(a):
     text(
         64,
         t(
-            "Đặt tỉ lệ, chọn hai đầu cần đo rồi xuất ảnh để kiểm tra.",
-            "Set the scale, click two endpoints, then export the marked image.",
+            "Quay lần lượt từng sản phẩm hoặc chọn ảnh để đo thủ công.",
+            "Record one product at a time or open photos to measure manually.",
         ),
         SUB,
         11,
