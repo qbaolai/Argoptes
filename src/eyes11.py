@@ -1,6 +1,7 @@
 """Agent-side inspection only. No model editing or desktop state changes."""
 
 from video_frames import extract as video_extract
+from video_history import state as twin_state
 from constraints import probe, network
 from solids import solid
 from meridian import meridian
@@ -705,7 +706,20 @@ def stepcal(o, out):
     return solve(o, out)
 
 
+def video_twin(options):
+    from video_twin import analyze
+    return analyze(options)
+
+
+def twin_compare(options):
+    from video_compare import compare
+    return compare(options)
+
+
 ACTIONS = {
+    "twin_compare": twin_compare,
+    "video_twin": video_twin,
+    "twin_state": twin_state,
     "rig": rig,
     "holes": holes,
     "cadcheck": cadcheck,
@@ -751,6 +765,12 @@ def run(action, options):
         ]
     short = options.get("brief_only", False)
     check(not short or action in MANAGED, "Brief output unavailable for this action")
+    if action == "twin_compare":
+        return twin_compare(options)
+    if action == "twin_state":
+        return twin_state(options)
+    if action == "video_twin":
+        return video_twin(options)
     if action == "video":
         return video_extract(options)
     if action not in ACTIONS:

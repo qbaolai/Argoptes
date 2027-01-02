@@ -100,6 +100,11 @@ def evidence(paths):
     def read(path):
         import cv2, numpy
 
+        if Path(path).suffix.lower() in (".heic", ".heif"):
+            from pillow_heif import open_heif
+            from PIL import ImageOps
+            im = ImageOps.exif_transpose(open_heif(str(path)).to_pillow()).convert("RGB")
+            return cv2.cvtColor(numpy.asarray(im), cv2.COLOR_RGB2BGR)
         return cv2.imdecode(numpy.fromfile(path, numpy.uint8), 1)
 
     rows = []
@@ -115,6 +120,38 @@ def evidence(paths):
             return
         seen.add(path)
         d = json.loads(path.read_text("utf-8-sig"))
+        if d.get("schema") == "argoptes.video/1":
+            inventory = json.loads((path.parent / "manifest.json").read_text("utf8"))
+            flags = set(d["warnings"])
+            required = {"tracks.json", "Review.html", "survey.jpg", "evidence.json"}
+            required.update(v["thumbnail"] for v in d.get("unresolved_views", []))
+            for detail in d.get("details", []):
+                required.update([detail["original"], detail["overlay"], detail["evidence"]])
+                required.update(
+                    sample["overlay"] for sample in detail.get("follow", {}).get("samples", [])
+                )
+            for name, h in d["metadata"]["sources"].items():
+                verify(name, h)
+            for product in d["products"]:
+                required.add(product["digital_twin"])
+                for appearance in product["appearances"]:
+                    flags.update(appearance["warnings"])
+                    required.update([appearance["geometry"],appearance["motion"]])
+                    if appearance["clip"]:
+                        required.add(appearance["clip"])
+                    for view in appearance["views"]:
+                        required.update([view["original"], view["overlay"]])
+            if not required.issubset(inventory) or d.get("cad_write") is not False:
+                raise ValueError("Incomplete or unexpected video evidence")
+            for name, h in inventory.items():
+                artifact = (path.parent / name).resolve()
+                if not artifact.is_relative_to(path.parent):
+                    raise ValueError("Invalid video artifact")
+                verify(artifact, h)
+            if not d.get("independent_physical_validation"):
+                flags.add("NO_INDEPENDENT_PHYSICAL_VALIDATION")
+            rows.append(dict(report=str(path), action="video_twin", flags=sorted(flags)))
+            return
         r = d["result"]
         o = d["input"]
         a = r["action"]

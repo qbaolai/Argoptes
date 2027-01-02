@@ -3,12 +3,33 @@ from locations import DATA
 """Local, revisioned observations. Geometry lives in image coordinates."""
 from pathlib import Path
 import audit9
+import studio_video
 import json, uuid, hashlib, copy, base64
 import cv2 as cv, numpy as np
 from precision import compute
 from vision4 import quality
 
 ROOT = DATA / "Projects" / "V8"
+VIDEO_ROOT = studio_video.studio_dir() / "Projects" / "V8"
+
+
+def project_files():
+    return {
+        p.parent.name: p
+        for root in (ROOT, VIDEO_ROOT)
+        for p in root.glob("P*/project.json")
+    }
+
+
+def video_workspace(a):
+    """Keep normal projects intact when first opening a clip or webcam snapshot."""
+    if a.book.get("video_workspace"):
+        return
+    if a.book["views"]:
+        persist(a)
+    a.book = fresh()
+    a.book.update(name="Video", video_workspace=True)
+    a.active = None
 
 
 def uid(prefix):
@@ -20,7 +41,8 @@ def fresh():
 
 
 def directory(a):
-    return ROOT / a.book["id"]
+    root = VIDEO_ROOT if a.book.get("video_workspace") else ROOT
+    return root / a.book["id"]
 
 
 def persist(a):
@@ -52,6 +74,11 @@ def capture(a):
             file=file,
             source=a.source,
             frame=a.frame,
+            **(
+                {"video_stamp": a.video_stamp, "last_frame": int(a.slider["to"])}
+                if getattr(a, "video", None) and getattr(a, "video_stamp", None)
+                else {}
+            ),
             lens=a.lens,
             ref=a.ref,
             features=a.features,
@@ -81,8 +108,15 @@ def restore(a, i):
     a.reset(im, v["source"])
     a.active = i
     a.frame = v["frame"]
-    a.video = None
-    a.slider.config(to=0)
+    a.video = a.video_stamp = None
+    if "video_stamp" in v:
+        try:
+            if studio_video.stamp(v["source"]) == v["video_stamp"]:
+                a.video, a.video_stamp = v["source"], v["video_stamp"]
+        except OSError:
+            pass  # Keep the verified project PNG available without the original clip.
+    a.slider.config(to=v.get("last_frame", 0) if a.video else 0)
+    a.slider.set(a.frame if a.video else 0)
     a.lens = v["lens"]
     a.ref = v["ref"]
     a.features = v["features"]
@@ -184,7 +218,7 @@ def action(a, k, o):
             projects=[
                 p.parent.name
                 for p in sorted(
-                    ROOT.glob("P*/project.json"),
+                    project_files().values(),
                     key=lambda x: x.stat().st_mtime,
                     reverse=True,
                 )[:50]
@@ -196,9 +230,10 @@ def action(a, k, o):
         z = fresh()
         if k == "open":
             key = o["id"]
-            if key not in [p.name for p in ROOT.glob("P*")]:
+            p = project_files().get(key)
+            if not p:
                 raise ValueError("Invalid project ID")
-            z = json.loads((ROOT / key / "project.json").read_text("utf8"))
+            z = json.loads(p.read_text("utf8"))
             if z["id"] != key:
                 raise ValueError("Project mismatch")
         else:

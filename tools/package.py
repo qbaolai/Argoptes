@@ -9,6 +9,10 @@ assert (app / "Argoptes.exe").is_file()
 for name in [
     "LICENSE",
     "docs/VI.md",
+    "docs/VIDEO.md",
+    "docs/VIDEO_MOTION.md",
+    "docs/VIDEO_METRIC.md",
+    "docs/VIDEO_RINGS.md",
     "docs/rc19/bottle-2.jpg",
     "docs/rc19/bottle-3.jpg",
     "docs/rc19/jaws-board.jpg",

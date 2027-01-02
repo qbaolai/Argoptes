@@ -63,7 +63,7 @@ def server():
         index: int = 0,
         height_mm: float = 0,
     ) -> dict:
-        """Actions: status, guide (label=instruction), browse, load (absolute image/video path, index=frame), frame (index), camera (index, only with user consent), snap, record (silent AVI), stop, mode (label=auto/calibrate/measure/plane/edge/multi), auto (2 opposite ROI corners around horizontal/vertical metric ticks), accept (verify numbered 1 cm visually), multi (3+ ordered evenly spaced marks, mm PER interval, measures projection along ruler only), calibrate (2 tick points, mm=10 default), measure (2 endpoints, label), edge (two approximate edge points, inspect response for subpixel shifts), plane (4 cyclic rectangle corners, mm=first edge, height_mm=second edge, coplanar only). Prefer multi with 4+ numbered marks for axial lengths. Check warnings and loo_rmse_mm. Do not infer depth. Other actions: undo, export, hide. Coordinates in ORIGINAL image pixels. For manual UI mode set mm and label via UI or use calibrate directly. Confirm auto visually before accept. Only coplanar, front-facing lengths valid. Export JSON and PNG. No calibration reuse across frames."""
+        """Actions: status, guide (label=instruction), browse, load (absolute image/video path, index=frame), frame (index), camera (index, only with user consent, poll status until camera_ready or camera=false), snap, record (silent AVI), stop, mode (label=auto/calibrate/measure/plane/edge/multi), auto (2 opposite ROI corners around horizontal/vertical metric ticks), accept (verify numbered 1 cm visually), multi (3+ ordered evenly spaced marks, mm PER interval, measures projection along ruler only), calibrate (2 tick points, mm=10 default), measure (2 endpoints, label), edge (two approximate edge points, inspect response for subpixel shifts), plane (4 cyclic rectangle corners, mm=first edge, height_mm=second edge, coplanar only). Prefer multi with 4+ numbered marks for axial lengths. Check warnings and loo_rmse_mm. Do not infer depth. Other actions: undo, export, hide. Coordinates in ORIGINAL image pixels. For manual UI mode set mm and label via UI or use calibrate directly. Confirm auto visually before accept. Only coplanar, front-facing lengths valid. Export JSON and PNG. No calibration reuse across frames."""
         return call(
             action,
             points=points,
@@ -153,7 +153,7 @@ from tkinter import filedialog
 import numpy as np, cv2, base64
 from PIL import Image, ImageTk
 from ruler import detect
-import panel4, smart5, studio8, memory8
+import panel4, smart5, studio8, memory8, studio_video, vision4
 from precision import reference, compute, plane, snap
 
 
@@ -172,6 +172,7 @@ class App:
         r.geometry("1170x760")
         r.configure(bg="#10161d")
         self.im = self.cam = self.writer = self.video = self.proposal = self.ref = None
+        self.video_stamp = self.live_task = self.hints = None
         self.source = ""
         self.frame = 0
         self.rows = []
@@ -189,8 +190,15 @@ class App:
         r.protocol("WM_DELETE_WINDOW", self.close)
 
     def close(self):
-        self.stop()
-        self.r.destroy()
+        panel = self.ui.video_panel
+        if panel and panel.cancel is not None:
+            panel.close()
+            self.r.after(150, self.close)
+            return
+        try:
+            self.stop()
+        finally:
+            self.r.destroy()
 
     def run(self, k, **d):
         try:
@@ -367,6 +375,8 @@ class App:
         self.c.delete("all")
         self.c.create_image(0, 0, anchor="nw", image=self.photo)
         studio8.markers(self)
+        if self.cam and self.cam.ready:
+            self.hints.draw(self.c, self.dx, self.dy, self.s * w, self.s * h)
         for j, pin in enumerate(
             self.book["views"].get(self.active, {}).get("pins", []), 1
         ):
@@ -400,33 +410,55 @@ class App:
         )
 
     def stop(self):
+        if self.live_task is not None:
+            self.r.after_cancel(self.live_task)
+            self.live_task = None
+        self.hints = None
         if self.cam is not None:
             self.cam.release()
             self.cam = None
         if self.writer is not None:
-            self.writer.release()
-            self.writer = None
+            writer, self.writer = self.writer, None
+            writer.release()
             self.tip.set("Recording saved to " + self.source)
 
     def live(self):
+        self.live_task = None
         if self.cam is None:
             return
-        ok, im = self.cam.read()
-        if not ok:
-            self.stop()
-            self.tip.set("Cannot read webcam")
+        try:
+            im, error = self.cam.frames.get_nowait()
+        except queue.Empty:
+            self.live_task = self.r.after(30, self.live)
             return
-        self.im = im
-        if time.monotonic() - self.lastCheck > 1.2:
-            self.lastCheck = time.monotonic()
+        if error:
+            try:
+                self.stop()
+            except (OSError, ValueError, cv2.error) as exc:
+                error = str(exc)
+            self.ui.problem(error)
+            return
+        if not self.cam.ready:
+            # A failed open must not replace an active project or its calibration.
+            memory8.video_workspace(self)
+            self.video = self.video_stamp = None
+            self.frame = 0
+            self.slider.config(to=0)
+            self.reset(im, "webcam")
+            self.cam.ready = True
             self.tip.set(
-                ("● Recording • " if self.writer else "Webcam • ")
-                + " ".join(panel4.quality(im)["suggestions"])
+                self.ui.t(
+                    "Đặt thước sát vật và giữ rõ các vạch.",
+                    "Keep the ruler by the part with the marks in focus.",
+                )
             )
-        if self.writer is not None:
-            self.writer.write(im)
+            studio8.refresh(self)
+        self.im = im
+        hint = self.hints.update(im, "vi" if self.ui.vi else "en")
+        if hint:
+            self.tip.set(hint)
         self.draw()
-        self.r.after(50, self.live)
+        self.live_task = self.r.after(50, self.live)
 
     def act(
         self,
@@ -497,7 +529,7 @@ class App:
                 filetypes=[
                     (
                         "Images and videos",
-                        "*.jpg *.jpeg *.png *.bmp *.webp *.avi *.mp4 *.mov *.mkv",
+                        "*.jpg *.jpeg *.png *.bmp *.webp *.heic *.heif *.avi *.mp4 *.mov *.mkv",
                     )
                 ]
             )
@@ -508,68 +540,97 @@ class App:
             if not f.is_absolute() or not f.is_file():
                 raise ValueError("Select a local file.")
             video = None
+            stamp = None
             n = 1
             if f.suffix.lower() in (".avi", ".mp4", ".mov", ".mkv"):
                 video = str(f)
+                stamp = studio_video.stamp(f)
+                if k == "frame" and self.video_stamp != stamp:
+                    raise ValueError(
+                        "Video changed. Open it again before selecting frames."
+                    )
                 cap = cv2.VideoCapture(video)
                 try:
                     n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-                    if index:
-                        cap.set(cv2.CAP_PROP_POS_FRAMES, index)
+                    if index < 0 or (n > 0 and index >= n):
+                        raise ValueError("Frame outside video.")
+                    if index and not cap.set(cv2.CAP_PROP_POS_FRAMES, index):
+                        raise ValueError("Cannot seek to this frame.")
                     ok, im = cap.read()
+                    if not ok:
+                        raise ValueError("Cannot read image or frame.")
                 finally:
                     cap.release()
-            elif f.suffix.lower() in (".jpg", ".jpeg", ".png", ".bmp", ".webp"):
+            elif f.suffix.lower() in (
+                ".jpg",
+                ".jpeg",
+                ".png",
+                ".bmp",
+                ".webp",
+                ".heic",
+                ".heif",
+            ):
                 index = 0
-                im = cv2.imdecode(np.fromfile(f, np.uint8), 1)
+                im = vision4.read(f)
             else:
                 raise ValueError("Unsupported format.")
             if im is None:
                 raise ValueError("Cannot read image or frame.")
             self.stop()
+            if video:
+                memory8.video_workspace(self)
             self.video = video
+            self.video_stamp = stamp
             self.frame = index
             self.slider.config(to=max(0, n - 1))
             self.slider.set(index)
             self.reset(im, str(f))
         elif k == "camera":
             self.stop()
-            cap = cv2.VideoCapture(index, cv2.CAP_DSHOW)
-            if not cap.isOpened():
-                cap.release()
-                raise ValueError("Cannot open camera.")
-            self.video = None
-            self.frame = 0
-            self.slider.config(to=0)
-            self.reset(None, "webcam")
-            self.cam = cap
-            self.live()
-            if self.cam is None:
-                raise ValueError("No camera frame.")
+            self.cam = studio_video.CameraSession(index)
+            self.hints = self.cam.hints
             self.tip.set(
-                "Camera live. Keep the ruler coplanar and select Snap or Record."
+                self.ui.t(
+                    "Đang kết nối camera. Nhấn Esc để dừng.",
+                    "Connecting to camera. Press Esc to stop.",
+                )
             )
+            self.live_task = self.r.after(15, self.live)
         elif k == "record":
             if self.cam is None or self.writer is not None:
                 raise ValueError("Open the camera first. Only one recording at a time.")
-            dest = str(D / ("capture-" + str(time.time_ns()) + ".avi"))
-            w = cv2.VideoWriter(
-                dest, cv2.VideoWriter_fourcc(*"MJPG"), 15, self.im.shape[1::-1]
+            if not self.cam.ready:
+                raise ValueError(
+                    self.ui.t("Chờ hình từ camera.", "Wait for a camera frame.")
+                )
+            self.writer = self.cam.record(self.im)
+            self.source = str(self.writer.path)
+            self.tip.set(
+                self.ui.t(
+                    "Không thu âm. Dừng quay rồi chọn phân tích.",
+                    "Silent recording. Stop to analyze the video.",
+                )
             )
-            if not w.isOpened():
-                raise ValueError("Recording failed")
-            self.writer = w
-            self.source = dest
-            self.tip.set("● Recording without audio. Stop to select a frame.")
         elif k in ("snap", "stop"):
-            if k == "snap" and self.cam is None:
+            if k == "snap" and (self.cam is None or not self.cam.ready):
                 raise ValueError("Open the camera first.")
             recorded = self.writer is not None
+            if recorded and k == "snap":
+                raise ValueError(
+                    self.ui.t(
+                        "Dừng quay trước khi chụp ảnh.",
+                        "Stop recording before taking a photo.",
+                    )
+                )
             self.stop()
             if recorded and k == "stop":
                 return self.act("load", path=self.source)
             if k == "snap":
-                f = D / ("photo-" + str(time.time_ns()) + ".png")
+                memory8.video_workspace(self)
+                studio_video.studio_dir().mkdir(exist_ok=True, parents=True)
+                f = studio_video.studio_dir() / (
+                    "photo-" + str(time.time_ns()) + ".png"
+                )
                 cv2.imencode(".png", self.im)[1].tofile(f)
                 self.reset(self.im, str(f))
             elif not recorded:
@@ -609,7 +670,10 @@ class App:
                     self.ref or self.features or (self.cad and "result" in self.cad)
                 ):
                     raise ValueError("Calibrate or analyze first.")
-                dest = D / "Projects" / str(time.time_ns())
+                base = (
+                    studio_video.studio_dir() if self.book.get("video_workspace") else D
+                )
+                dest = base / "Projects" / str(time.time_ns())
                 dest.mkdir(parents=True)
                 for name, im in [("original", self.im), ("marked", self.overlay())]:
                     cv2.imencode(".png", im)[1].tofile(dest / (name + ".png"))
@@ -768,6 +832,7 @@ class App:
             frame=self.frame,
             last_frame=int(self.slider["to"]),
             camera=self.cam is not None,
+            camera_ready=bool(self.cam and self.cam.ready),
             recording=self.writer is not None,
             mode=self.mode,
             size=list(self.im.shape[1::-1]) if self.im is not None else None,

@@ -2,13 +2,13 @@
 
 from pathlib import Path
 import hashlib
+import os
 import json
 import uuid
 
 import cv2 as cv
 import numpy as np
 
-import os
 
 ROOT = Path(os.environ.get("ARGOPTES_MEDIA") or Path.home() / "Videos") / "Argoptes"
 

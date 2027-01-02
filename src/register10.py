@@ -25,6 +25,9 @@ def register(m):
         measure: views:[{path}], reference:{a:[x,y],b:[x,y],mm:number}, segments:[{id,a:[x,y],b:[x,y],cad_mm?:number}]. One near-frontal plane, decoded pixels. Read map1 through mapN and points.csv.
         inspect: views [{path,angle?:[az,el],regions:[{id,roi:[[x,y],[x2,y2]],visible?,mode?:raw|clahe|edge|red|green|blue}]}],targets?:[ids]. Reuse id per physical feature; sheet indexes native mapN.
         audit: optional max_p95_px. review selects by fitting views only, then checks holdouts. versions [baseline binary STL,revision,...] same frame. views [{path,outline,canvas?:[w,h],holes?:[polygons],ignore?:[polygons],angle:[az,el] or pose:[az,el,roll,cx,cy,pxPerUnit,inverseDistance] relative to baseline bbox center,holdout?:bool,part?,features?:[{id,uv,xyz:[xyz per version]}]}]. Holdouts need independent pose. Inspect history and regressions. Map numbers view-major then revision.
+        twin_state: {receipt:{report,sha256,manifest_sha256},product?,frame?} Verify files and query the exact observed state separately from the latest prior. Only use envelope_at_frame where both sides were sampled. Never treat a sampled value as live.
+        twin_compare: {left:receipt,right:receipt,left_product?,right_product?,left_frame?,right_frame?,limit?} Verify both video or photo analyses and compare views. Select measurements only after confirming identity, feature and pose. Differences are diagnostics.
+        video_twin: {path} or {photos:[paths]} in media root. Split product clips, motion windows, original frames, overlays, versioned DigitalTwin.json and offline Review.html. Default C01 board. Only use conditional_observations. Set print_verified and verified_plane separately on evidence. Re-run edits with {revision:local_edits_json}. Never treat projected bounds as physical dimensions.
         video: {path,limit?:12,hz?:4,roi?:[left,top,right,bottom]} normalized ROI for ranking. Read sheet via eyes_image and result.views in report. Never transfer scale across frames.
         probe: views with path and corners:[[x,y],...] for subpixel refinement, orthogonal:[family1,family2,...] for focal estimation (each family 2+ parallel segments [[x,y],[x,y]]), or marker:{id,side_mm,coplanar:true,points:[[x,y],...]} for ArUco 4x4_50.
         network: anchors:{feature:[mm,sd_mm]},readings:[{region,feature,px,sd_px}],sums?:{name:{feature:coefficient}}. Share feature IDs across rectified regions. candidate_views?:{pose:{sd_mm:{feature:sd},scale_fraction:0.01,visibility:1,seconds:30}}. goal?:{feature:coefficient}. Inspect ranked_views and residuals.
@@ -43,6 +46,23 @@ def register(m):
 
         from video_frames import ROOT as video_root
         p = Path(report).resolve()
+        if (p.parent.is_relative_to(video_root.resolve()) and p.parent.name.startswith("Twin-")
+                and p.name == "evidence.json" and p.is_file()):
+            import json
+            from video_frames import sha
+            index = json.loads((p.parent / "manifest.json").read_text("utf8"))
+            if layer == "sheet":
+                name = "survey.jpg"
+            elif layer.startswith("map") and layer[3:].isdigit() and int(layer[3:]) > 0:
+                views = [v for item in json.loads(p.read_text("utf8"))["products"]
+                         for a in item["appearances"] for v in a["views"]]
+                name = views[int(layer[3:])-1]["overlay"]
+            else:
+                raise ValueError("Choose sheet or map1 through mapN")
+            image = (p.parent / name).resolve()
+            if image.is_relative_to(p.parent) and image.suffix == ".jpg" and sha(image) == index.get(name):
+                return Image(path=str(image))
+            raise ValueError("Unknown or changed video image")
         if p.parent.parent == video_root.resolve() and layer == "sheet" and p.name == "evidence.json" and p.is_file():
             sheet = p.parent / "survey.jpg"
             if sheet.resolve().parent == p.parent:

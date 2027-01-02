@@ -20,9 +20,16 @@ def check(ok, msg):
 def read(path):
     f = Path(path)
     check(
-        f.is_file() and f.suffix.lower() in (".png", ".jpg", ".jpeg", ".bmp", ".webp"),
+        f.is_file() and f.suffix.lower() in (".png", ".jpg", ".jpeg", ".bmp", ".webp", ".heic", ".heif"),
         "Image file required.",
     )
+    if f.suffix.lower() in (".heic", ".heif"):
+        from pillow_heif import open_heif
+        from PIL import ImageOps
+
+        # libheif applies irot/imir. Honor any independent EXIF orientation once.
+        pil = ImageOps.exif_transpose(open_heif(str(f)).to_pillow()).convert("RGB")
+        return cv.cvtColor(np.asarray(pil), cv.COLOR_RGB2BGR)
     im = cv.imdecode(np.fromfile(f, np.uint8), 1)
     check(im is not None, "Cannot decode image.")
     return im

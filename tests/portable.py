@@ -194,6 +194,9 @@ def main(root, cli_only):
             "plane",
             "spatial",
             "video",
+            "video_twin",
+            "twin_state",
+            "twin_compare",
             "axis",
             "meridian",
             "solid",
@@ -218,6 +221,43 @@ def main(root, cli_only):
             "pattern",
             "brief",
         }
+        if os.environ.get("ARGOPTES_MEDIA"):
+            media = Path(os.environ["ARGOPTES_MEDIA"]).resolve(strict=True)
+            with tempfile.TemporaryDirectory(dir=media) as session:
+                folder = Path(session)
+                movie = folder / "part.avi"
+                photo = folder / "part.png"
+                writer = cv.VideoWriter(
+                    str(movie), cv.VideoWriter_fourcc(*"MJPG"), 12, (480, 320)
+                )
+                assert writer.isOpened()
+                try:
+                    for i in range(9):
+                        image = np.full((320, 480, 3), 242, np.uint8)
+                        image[100:180, 104 + i : 374 + i] = (184, 77, 36)
+                        writer.write(image)
+                finally:
+                    writer.release()
+                cv.imencode(".png", image)[1].tofile(str(photo))
+                tokens = []
+                for spec in ({"path": str(movie)}, {"photos": [str(photo)]}):
+                    capture = cli("video_twin", "-", o={**spec, "output": session})
+                    assert len(capture["products"]) == 1
+                    assert Path(capture["review"]).is_file()
+                    tokens.append(
+                        {k: capture[k] for k in ("report", "sha256", "manifest_sha256")}
+                    )
+                state = cli("twin_state", "-", o={"receipt": tokens[0], "frame": 0})
+                assert state["products"][0]["current_state"] is None
+                assert not state["products"][0]["conditional_observations"]
+                comparison = cli(
+                    "twin_compare",
+                    "-",
+                    o={"left": tokens[0], "right": tokens[1], "output": session},
+                )
+                assert comparison["pairs"] and Path(comparison["review"]).is_file()
+                assert not comparison["conditional_observations"]
+                print("Packaged video, photo, state and comparison passed")
         sample = str(root / "assets/argoptes.png")
         o = {"views": [{"path": sample}]}
         reports = []
