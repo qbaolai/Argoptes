@@ -1,24 +1,30 @@
-<img src="assets/argoptes.png" width="84" alt="Argoptes third eye">
-
 # Argoptes
 
-**Mechanical vision for AI agents** · Windows x64 · 1.0.0-rc.19
+**Mechanical vision for AI agents.** Measure a part from photos or video, check the scale and follow a dimension back to the pixels that produced it. Studio and the agent tools run locally on Windows.
 
-[Download Windows ZIP](https://github.com/qbaolai/Argoptes/releases/download/v1.0.0-rc.19/Argoptes-1.0.0-rc.19-win-x64.zip) · [Release notes](https://github.com/qbaolai/Argoptes/releases/tag/v1.0.0-rc.19) · [Tiếng Việt](docs/VI.md) · [Guide](docs/GUIDE.md) · [For AI agents](AGENTS.md)
+[Download Windows x64 · RC.19](https://github.com/qbaolai/Argoptes/releases/download/v1.0.0-rc.19/Argoptes-1.0.0-rc.19-win-x64.zip) · [Tiếng Việt](docs/VI.md) · [Operator guide](docs/GUIDE.md) · [Agent setup](#try-this-with-your-ai) · [Release notes](https://github.com/qbaolai/Argoptes/releases/tag/v1.0.0-rc.19)
 
-I wanted to give an AI a few photos of a part on my desk and ask it to draw the part. Then I wanted to know where that **30 mm** came from.
+[![Three simulated views of an eight-hole pattern, the matched centers and an illustrative CAD flange with a fitted pitch diameter of 88.003 mm](docs/workflow/pitch-circle.png)](#try-a-three-view-measurement)
 
-Argoptes lets your agent inspect photos, fit edges and check scales locally. You get annotated images and measurement tables so you can trace each dimension back to its endpoints. The agent can use that evidence to build or check a CAD model.
+Argoptes matched eight centers across [three simulated views](docs/ring/example.json) and fitted a **pitch diameter of 88.003 mm**. The flange, center bore and thickness are design choices for this illustration.
 
-## Video preview in the development build
+| Start with | What to inspect |
+| --- | --- |
+| [Three sample views](#try-a-three-view-measurement) | Match the same hole in all three images. No camera or AI required. |
+| [A real photo](#measurements-from-real-photos) | Check the ruler beside an eye-drop bottle or compare a jaw measurement with the caliper display. |
+| [A video](#review-a-video) | Reopen a frame and compare two appearances of a part. Requires the source build on `main`. |
+| [A CAD model](#from-a-carpenters-pencil-to-a-solidcraft-model) | Compare a carpenter’s pencil and holster with their SolidCraft dimensions. |
 
-Choose **Video → Analyze video and photos** or record a webcam take. In the offline review, select a dimension or a change in the observed size of an item to inspect the original frame and measurement lines. Review possible matches before combining items. Save edits as a new revision.
+## Try a three-view measurement
 
-Use **Compare…** to open the `evidence.json` files from two captures. Switch between the originals and the marked frames. The viewer ranks similar silhouettes and reports differences for comparable projections. A close match does not establish identity, physical accuracy or the state of a joint.
+Extract the Windows ZIP and open PowerShell in the folder containing **Argoptes.exe**. This example runs offline.
 
-Agents can call `video_twin`, `twin_state` and `twin_compare`. See the [Vietnamese guide and benchmark limits](docs/VIDEO.md) before using any measurement. The linked RC.19 binary predates these actions.
+~~~powershell
+$r = .\Argoptes.exe pattern docs/ring/example.json | ConvertFrom-Json
+Invoke-Item -LiteralPath $r.review
+~~~
 
-In 24 simulated multi-product takes with unique tags, the development build separated 96 of 96 appearances and recovered 824 of 840 eligible dimensions within 0.50 mm. It withheld metric results for all 60 frames without a scale. This benchmark covers planar gauges. The real 4K clip and stills have no independent dimensional ground truth. See [motion validation and limitations](docs/VIDEO_MOTION.md) for the separate drawer and cabinet tests.
+Pick **H1** in the report and follow **View 1**, **View 2** and **View 3**. Does each cross land on the same rim? The known pitch diameter is **88 mm**. All three images share the assumption that the rims lie in the plane of the target. [Reopen the saved measurement](docs/RC19.md).
 
 ## Start in Studio
 
@@ -30,16 +36,35 @@ In the pictured example we used the same 96 mm board reference and fitted jaw en
 
 With your own photo, choose **Add images → Set scale**. Click two marks a known distance apart or select four corners for a rectangle in the measurement plane. Use **Length** to pick the endpoints, then **Export marked image + JSON**. [See the startup screen](docs/studio-start.png) and [follow the operator guide](docs/GUIDE.md#photograph-your-own-part).
 
-## Try a three-view measurement
+## Review a video
 
-Extract the Windows ZIP and open PowerShell in the folder containing **Argoptes.exe**. This example runs offline.
+The **source build on `main`** includes video analysis and comparison. The **RC.19 ZIP** includes photo measurements and frame extraction. To run the newer Studio from a checkout, use PowerShell with Python 3.11 and Tk on Windows.
 
 ~~~powershell
-$r = .\Argoptes.exe pattern docs/ring/example.json | ConvertFrom-Json
-Invoke-Item -LiteralPath $r.review
+py -3.11 -m venv .venv
+$python = ".venv/Scripts/python.exe"
+& $python -m pip install -r requirements.txt
+& $python src/app.py --desktop
 ~~~
 
-Open each of the three **simulated** images. Look for the eight hole rims, then check the proposed pitch circle against the known 88 mm diameter. The example assumes a flat target flush with the rims. [Follow the walkthrough](docs/RC19.md) to reopen a saved measurement.
+1. Choose **Video → Analyze video and photos… → Choose video…**, select a clip and click **Analyze**. Keep the scale visible in the same plane as the feature.
+2. Open the offline report. Select a measurement and switch between the original frame and its overlay to check both endpoints.
+3. Review the proposed matches. Save corrections as a new revision. To compare two captures, choose **Compare…** and open the two `evidence.json` files.
+
+[![Offline video review in Vietnamese with two observed lengths, the marked frame 15 and a strip of five frames](docs/workflow/video-review.png)](docs/workflow/video-review.png)
+
+**What changed?** In this [simulated clip](https://github.com/qbaolai/Argoptes/blob/afdcf5c1ba51e6e22034b81e9262d725f9db1059/tests/verify_twin_compare.py#L102-L109), the same tagged part measures **75.03 mm** in one appearance and **87.04 mm** in the next. The difference is **12.01 mm**. The part leaves the frame between observations, so its continuous travel and mechanical stops remain unknown.
+
+<details>
+<summary>Video benchmark, agent commands and limits</summary>
+
+Across 24 simulated sessions with tagged planar gauges, the source build separated 96 of 96 appearances. It reported 824 of 840 eligible dimensions within 0.50 mm and withheld 16. All 60 frames without a scale stayed unmeasured in millimeters. The real 4K clip has no independent physical measurements.
+
+Agents can use `video_twin` to create a report, `twin_state` to inspect a frame and `twin_compare` to compare two captures. Confirm identity before combining observations.
+
+[Video guide and benchmark tables (Vietnamese)](docs/VIDEO.md) · [Motion tests](docs/VIDEO_MOTION.md) · [Geometry checks](docs/VIDEO_METRIC.md)
+
+</details>
 
 ## Measurements from real photos
 

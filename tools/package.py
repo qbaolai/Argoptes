@@ -48,6 +48,8 @@ for name in [
     "workflow/argoptes/SOLIDS.md",
     "workflow/argoptes/MERIDIAN.md",
     "docs/RELEASE.md",
+    "docs/workflow/pitch-circle.png",
+    "docs/workflow/video-review.png",
     "docs/studio.png",
     "docs/studio-start.png",
     "tools/setup_agent.py",
