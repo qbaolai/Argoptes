@@ -317,8 +317,11 @@ def main(tmp):
             p.stop.invoke()
             wait(lambda: p.cancel is None)
             assert not p.result and "hủy" in p.status["text"]
+            # prepare() canonicalizes the input path. Windows runners may use an
+            # 8.3 alias for TEMP, while the active project keeps its spelling.
+            assert Path(jobs[0]["path"]).samefile(clip)
             assert jobs[0] == {
-                "path": str(clip),
+                "path": str(clip.resolve(strict=True)),
                 "board": "C01",
                 "print_verified": False,
                 "verified_plane": False,
@@ -350,7 +353,7 @@ def main(tmp):
             wait(lambda: p.cancel is None)
             copied = Path(jobs[-1]["photos"][0])
             assert (
-                copied.is_relative_to(media)
+                copied.resolve(strict=True).is_relative_to(media.resolve(strict=True))
                 and copied.read_bytes() == photo.read_bytes()
             )
             assert jobs[-1]["verified_plane"] is True
@@ -373,7 +376,8 @@ def main(tmp):
             assert set(jobs[-1]) == {"revision"}
             local = Path(jobs[-1]["revision"])
             assert (
-                local.is_relative_to(media) and local.read_bytes() == edit.read_bytes()
+                local.resolve(strict=True).is_relative_to(media.resolve(strict=True))
+                and local.read_bytes() == edit.read_bytes()
             )
             p.close()
             assert ui.video_panel is None
