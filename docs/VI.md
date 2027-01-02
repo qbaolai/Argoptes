@@ -2,6 +2,12 @@
 
 [Tải Argoptes RC.19 cho Windows 64-bit](https://github.com/qbaolai/Argoptes/releases/download/v1.0.0-rc.19/Argoptes-1.0.0-rc.19-win-x64.zip) · [Ghi chú phát hành](https://github.com/qbaolai/Argoptes/releases/tag/v1.0.0-rc.19) · [Hướng dẫn cài đặt](#cài-trên-windows-64-bit)
 
+[![Ba ảnh mô phỏng, tám tâm lỗ và hình minh họa mặt bích có đường kính vòng chia 88,003 mm](workflow/pitch-circle.png)](#chạy-thử-rc19)
+
+Argoptes giúp bạn và AI kiểm tra từng kích thước ngay trên ảnh gốc. Trong [bài mẫu ba góc chụp](ring/example.json), phần mềm tìm được tám tâm và đề xuất đường kính vòng chia **88,003 mm**. Mặt bích, lỗ giữa và chiều dày là phần dựng minh họa.
+
+**Chọn phiên bản** · [RC.19](#chạy-thử-rc19) để đo ảnh và trích khung hình · [Bản mã nguồn trên main](#kiểm-tra-video) để theo dõi và so sánh nhiều lần xuất hiện của một vật.
+
 ## Đo lần đầu bằng Studio
 
 Giải nén trọn bộ, mở **Argoptes.exe** và bấm **VI** nếu giao diện đang dùng tiếng Anh. Để xem nhanh một báo cáo, chọn **Thử với 3 ảnh mẫu** ở [màn hình đầu](studio-start.png). Phần mềm đo một tấm có tám lỗ mô phỏng ngay trên máy, giữ nguyên dự án đang mở.
@@ -27,6 +33,27 @@ Invoke-Item -LiteralPath $r.review
 Bấm từng ảnh để xem tâm lỗ và đường tròn chia đề xuất. Vòng chia chuẩn trong bài thử có đường kính 88 mm. Đối với chi tiết thật, chỉ xác nhận cùng mặt phẳng khi **miệng lỗ ngang mặt chuẩn**. Bảng tám marker của ví dụ khác bảng C01. Khi không có bảng, có thể dùng các mốc XY đã đo hoặc đo dọc một cạnh thước có số. Ảnh đơn với thước đặt cạnh một vật nhô cao thường chưa đủ để bù chiều sâu.
 
 [Hướng dẫn và giới hạn từng phép thử](RC19.md) · [Thước có vạch](SCALE.md) · [Đo với khung chuẩn 3D](RIG.md)
+
+## Kiểm tra video
+
+Để chạy Studio từ nhánh `main`, mở PowerShell tại thư mục mã nguồn trên Windows có Python 3.11 và Tk.
+
+~~~powershell
+py -3.11 -m venv .venv
+$python = ".venv/Scripts/python.exe"
+& $python -m pip install -r requirements.txt
+& $python src/app.py --desktop
+~~~
+
+1. Chọn **Video → Phân tích video và ảnh… → Chọn video…** rồi mở đoạn quay và bấm **Phân tích**. Mốc chuẩn cần nằm trên cùng mặt phẳng với phần cần đo.
+2. Trong báo cáo, chọn một phép đo. Chuyển qua lại giữa **Ảnh gốc** và **Đường đo** để kiểm tra hai đầu mút.
+3. Kiểm tra xem phần mềm có ghép đúng vật qua các lần xuất hiện không. Lưu các chỉnh sửa thành phiên bản mới. Muốn đối chiếu hai lần quay, chọn **So báo cáo…** và mở hai tệp `evidence.json`.
+
+[![Báo cáo đang mở khung 15 của vật thứ hai, kèm đường đo và các khung lân cận](workflow/video-review.png)](workflow/video-review.png)
+
+Trong [video mô phỏng này](https://github.com/qbaolai/Argoptes/blob/afdcf5c1ba51e6e22034b81e9262d725f9db1059/tests/verify_twin_compare.py#L102-L109), chiều dài bao của cùng một vật thay đổi từ **75,03 mm** lên **87,04 mm**. Vật rời khỏi khung hình giữa hai lần đo. Chênh lệch **12,01 mm** chưa đủ để xác định hành trình liên tục hay giới hạn của khớp.
+
+[Xem cách quay, kết quả thử nghiệm và giới hạn](VIDEO.md) · [Kiểm tra chuyển động](VIDEO_MOTION.md) · [Điều kiện đo trên mặt phẳng](VIDEO_METRIC.md)
 
 ## Từ ảnh bút chì thợ mộc đến mô hình SolidCraft
 
